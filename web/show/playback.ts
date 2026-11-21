@@ -1,14 +1,15 @@
 /**
  * 播放与时间轴：按帧调度处理单元，运行脚本在静止时注入下一批（§9.4）。
  *
- * 时间轴：后退或跳转时，从初值重新执行到目标处理单元。执行是确定的，输入按记录的位置
- * （注入时已完成的处理单元数）重新注入，所以不需要快照；继续前进时，记录的输入照原位置重放。
+ * 时间轴：后退或跳转时，从时间轴的起点重新执行到目标处理单元。起点是模型初值；从快照恢复的会话，
+ * 起点是那份快照（Session.origin）。执行是确定的，输入按记录的位置（注入时已完成的处理单元数）
+ * 重新注入，所以后退不需要另存快照；继续前进时，记录的输入照原位置重放。
  * 手动发送新的输入会让时间轴从当前位置分叉，之后记录的输入不再重放。
  * 页面调度预算（每帧单元数与时间）不是规则。
  */
 
 import { APP_CONFIG } from "./config.ts";
-import { type Injection, Session, type Unit } from "./session.ts";
+import type { Injection, Session, Unit } from "./session.ts";
 import { current, state } from "./state.ts";
 import { errorMessage } from "./ui/dom.ts";
 
@@ -123,15 +124,15 @@ export class Playback {
     this.jumpTo(session.units - 1);
   }
 
-  /** 跳到第 target 个处理单元：向前时从初值重新执行，向后时继续执行（都按记录的位置注入输入）。 */
+  /** 跳到第 target 个处理单元：向后时从时间轴的起点重新执行，向前时继续执行（都按记录的位置注入输入）。 */
   jumpTo(target: number): void {
     this.pause();
-    const { loaded, session } = current();
+    const { session } = current();
     if (!Number.isInteger(target) || target < 0) throw new Error("处理单元编号必须是非负整数");
     let next = session;
     if (target < session.units || session.stopped) {
       const history = [...session.journal, ...this.future];
-      next = new Session(loaded.model, APP_CONFIG.view.traceRows);
+      next = session.restarted();
       this.future = history;
       this.nextBatch = 0;
       state.session = next;

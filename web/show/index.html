@@ -50,6 +50,7 @@
   <symbol id="cosmic-icon-script" viewBox="0 0 24 24"><path d="m8 5-5 7 5 7m8-14 5 7-5 7m-3-16-2 20"/></symbol>
   <symbol id="cosmic-icon-render" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="15" rx="2"/><path d="M8 22h8m-4-4v4M7 7h3v3H7zm7 5h3v3h-3z"/></symbol>
   <symbol id="cosmic-icon-observe" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="cosmic-icon-snapshot" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="cosmic-icon-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 3-3 5 5"/></symbol>
   <symbol id="cosmic-icon-appearance" viewBox="0 0 24 24"><path d="M5 3v6m0 4v8m7-18v12m0 4v2m7-18v3m0 4v11M2 9h6m1 10h6m1-13h6"/></symbol>
   <symbol id="cosmic-icon-fullscreen" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
@@ -560,10 +561,10 @@
               批执行
             </label>
             <div class="timeline" role="group" aria-label="时间轴">
-              <button id="step-back" class="button small" type="button" title="从初值重新执行到上一个处理单元">◁ 后退一步</button>
+              <button id="step-back" class="button small" type="button" title="从时间轴的起点（初值或恢复的快照）重新执行到上一个处理单元">◁ 后退一步</button>
               <label for="unit-jump">跳到单元</label>
               <input id="unit-jump" class="v7-field" type="number" min="0" step="1" />
-              <button id="unit-jump-go" class="button small" type="button" title="从初值重新执行到这个处理单元">跳转</button>
+              <button id="unit-jump-go" class="button small" type="button" title="从时间轴的起点（初值或恢复的快照）重新执行到这个处理单元">跳转</button>
               <small id="timeline-status" class="muted">第 0 个处理单元</small>
             </div>
             <span id="run-status" class="run-status"><span id="run-state">就绪</span></span>
@@ -648,6 +649,34 @@
       </div>
   </div>
   <button class="cosmic-resize" type="button" data-window-resize aria-label="调整运行脚本大小" title="拖动调整大小 · 方向键调整"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-resize" /></svg></button>
+</section>
+<section id="snapshot-dialog" class="cosmic-window" data-cosmic-window="snapshot" aria-labelledby="cosmic-title-snapshot" hidden>
+  <div class="cosmic-window-header">
+    <button id="cosmic-title-snapshot" class="cosmic-window-title" type="button" data-window-drag aria-label="移动快照" title="拖动移动或跨区 · 方向键移动 · Ctrl + 左右键切换区域"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-snapshot" /></svg><span>快照</span></button>
+    <div class="cosmic-window-actions">
+      <button type="button" data-window-action="appearance" aria-label="设置快照外观" title="外观设置"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-appearance" /></svg></button>
+      <button type="button" data-window-action="collapse" aria-expanded="true" aria-label="收起快照" title="收起或展开"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-collapse" /></svg></button>
+      <button type="button" data-window-action="hide" aria-label="隐藏快照" title="隐藏 · 从程序坞重新显示"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-hide" /></svg></button>
+    </div>
+  </div>
+  <div class="cosmic-window-body">
+<p class="muted">快照保存两个处理单元之间的全部运行现场（q、到达记录、轮记录、两个 FIFO），不含执行记录与处理单元数。恢复后时间轴从这份快照重新开始。</p>
+      <div class="model-pool-toolbar">
+        <div class="model-pool-picker">
+          <label for="snapshot-name">快照名称</label>
+          <input id="snapshot-name" class="v7-field" type="text" value="S1" />
+        </div>
+        <button id="snapshot-capture" class="button">捕获当前现场</button>
+        <label class="button">载入快照文件<input id="snapshot-file" type="file" accept=".json,application/json" hidden /></label>
+        <button id="snapshot-download" class="button">下载快照</button>
+      </div>
+      <label for="snapshot-json">快照 JSON</label>
+      <textarea id="snapshot-json" class="v7-editor" spellcheck="false"></textarea>
+      <p id="snapshot-error" class="errors" role="alert"></p>
+      <div class="import-actions"><button id="snapshot-restore" class="button primary">从快照恢复</button><button id="snapshot-gpu" class="button">交给 GPU 继续执行</button><button id="snapshot-gpu-step" class="button">GPU 单步</button></div>
+      <p id="snapshot-gpu-result" class="muted" role="status">“交给 GPU 继续执行”：GPU 后端从这份快照运行到静止，与 CPU 后端对拍，再显示 GPU 结果。“GPU 单步”：只执行一个处理单元，相同时把停下处的快照写回上面的文本框。</p>
+  </div>
+  <button class="cosmic-resize" type="button" data-window-resize aria-label="调整快照大小" title="拖动调整大小 · 方向键调整"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-resize" /></svg></button>
 </section>
 <section id="output-dialog" class="cosmic-window" data-cosmic-window="render" aria-labelledby="cosmic-title-render" hidden>
   <div class="cosmic-window-header">
@@ -803,6 +832,7 @@
     <option value="playback">运行控制</option>
     <option value="models">模型管理</option>
     <option value="script">运行脚本</option>
+    <option value="snapshot">快照</option>
     <option value="render">输出渲染</option>
     <option value="observe">输出数据格式及列表</option>
     <option value="image">输入数据提取</option>
@@ -937,6 +967,7 @@
     <button type="button" data-cosmic-toggle="playback" aria-label="显示或隐藏运行控制" aria-controls="cosmic-playback" title="运行控制" aria-pressed="false"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-playback" /></svg><span>运行</span></button>
     <button type="button" data-cosmic-toggle="models" aria-label="显示或隐藏模型管理" aria-controls="models-dialog" title="模型管理" aria-pressed="false"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-models" /></svg><span>模型</span></button>
     <button type="button" data-cosmic-toggle="script" aria-label="显示或隐藏运行脚本" aria-controls="script-dialog" title="运行脚本" aria-pressed="false"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-script" /></svg><span>脚本</span></button>
+    <button type="button" data-cosmic-toggle="snapshot" aria-label="显示或隐藏快照" aria-controls="snapshot-dialog" title="快照" aria-pressed="false"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-snapshot" /></svg><span>快照</span></button>
     <button type="button" data-cosmic-toggle="render" aria-label="显示或隐藏输出渲染" aria-controls="output-dialog" title="输出渲染" aria-pressed="false"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-render" /></svg><span>渲染</span></button>
     <button type="button" data-cosmic-toggle="observe" aria-label="显示或隐藏输出数据格式及列表" aria-controls="observe-dialog" title="输出数据格式及列表" aria-pressed="false"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-observe" /></svg><span>列表</span></button>
     <button type="button" data-cosmic-toggle="image" aria-label="显示或隐藏输入数据提取" aria-controls="image-dialog" title="输入数据提取" aria-pressed="false"><svg class="cosmic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#cosmic-icon-image" /></svg><span>提取</span></button>

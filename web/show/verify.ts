@@ -8,7 +8,7 @@ import type { Bit, RunScript } from "../../src/model.ts";
 import type { ShowApi } from "./main.ts";
 import { observeKey } from "./scene/model-view.ts";
 
-export type CaseKind = "script" | "animate" | "manual" | "timeline" | "canvas" | "image" | "txlimit" | "invalid" | "layouts" | "batch";
+export type CaseKind = "script" | "animate" | "manual" | "timeline" | "canvas" | "image" | "txlimit" | "invalid" | "layouts" | "batch" | "snapshot";
 
 export interface ShowCase {
   name: string;
@@ -34,6 +34,11 @@ export interface ShowCase {
   steps?: number[];
   /** 图片转输入：像素（1 为白、0 为黑）、尺寸与两个入口。 */
   image?: { pixels: Bit[]; width: number; height: number; zero: string; one: string };
+  /**
+   * 快照窗口：发送第一批后单步 steps 个处理单元，捕获的快照文本应为 text（其中事件、任务各 events、tasks 项）；
+   * 此时 expected、units、q 等是从这份快照继续运行到静止的结果。
+   */
+  snapshot?: { steps: number; text: string; events: number; tasks: number; gpuSteps: string[] };
   /** 期望的错误信息片段（事务超限、旧格式模型）。 */
   error?: string;
 }
@@ -354,6 +359,46 @@ async function runCase(api: ShowApi, c: ShowCase, timeoutMs: number): Promise<st
     if (unit && el("unit-steps").children.length !== Math.min(unit.steps.length, 200)) problems.push(`本单元窗口列出 ${el("unit-steps").children.length} 步，单元有 ${unit.steps.length} 步`);
     if (c.steps && JSON.stringify(steps) !== JSON.stringify(c.steps)) problems.push(`各单元的步数 ${JSON.stringify(steps)}，执行细节应为 ${JSON.stringify(c.steps)}`);
     extra = `；各单元步数 ${JSON.stringify(steps)}`;
+  } else if (c.kind === "snapshot") {
+    const s = c.snapshot!;
+    const json = el<HTMLTextAreaElement>("snapshot-json");
+    const capture = () => {
+      click("snapshot-capture");
+      if (text("snapshot-error")) throw new Error(text("snapshot-error"));
+      return json.value;
+    };
+    setValue("input-json", JSON.stringify(c.script.batches[0]));
+    click("send");
+    for (let i = 0; i < s.steps; i++) click("step");
+    if (failed()) throw new Error(text("message"));
+    if (capture() !== s.text) problems.push("捕获的快照文本与 CPU 后端不同");
+    // 回到初值，再经文件输入框载入同一份快照并恢复
+    click("reset");
+    json.value = "";
+    const files = new DataTransfer();
+    files.items.add(new File([s.text], "S1.snapshot.json", { type: "application/json" }));
+    el<HTMLInputElement>("snapshot-file").files = files.files;
+    el("snapshot-file").dispatchEvent(new Event("change"));
+    await until("载入快照文件", () => json.value !== "" || text("snapshot-error") !== "", timeoutMs);
+    if (json.value !== s.text) problems.push(`载入的快照文本与文件不同：${text("snapshot-error")}`);
+    click("snapshot-restore");
+    if (text("snapshot-error")) throw new Error(text("snapshot-error"));
+    if (api.isRunning()) problems.push("恢复后应保持暂停");
+    if (api.session().units !== 0 || api.exportRecords() !== "") problems.push("恢复后处理单元应从 0 计、执行记录应为空");
+    if (text("events-count") !== String(s.events) || text("tasks-count") !== String(s.tasks)) problems.push(`恢复后 FIFO 显示 ${text("events-count")}／${text("tasks-count")}，快照中是 ${s.events}／${s.tasks}`);
+    // 不合法的快照（jkm 与模型不对应）被拒绝，现场不变
+    const restored = api.session();
+    json.value = s.text.replace(`"jkm": "`, `"jkm": "X`);
+    click("snapshot-restore");
+    if (!text("snapshot-error").includes("jkm 必须是对应模型的 jkm")) problems.push(`不合法的快照得到“${text("snapshot-error").slice(0, 60)}”`);
+    if (api.session() !== restored) problems.push("不合法的快照替换了现场");
+    let guard = 0;
+    while (text("run-state") !== "静止") {
+      click("step");
+      if (failed()) throw new Error(text("message"));
+      if (++guard > 100000) throw new Error("单步次数过多");
+    }
+    extra = `；第 ${s.steps} 个处理单元后捕获（事件 ${s.events} 项、任务 ${s.tasks} 项），载入文件并恢复后继续到静止；不合法的快照被拒绝`;
   } else if (c.kind === "txlimit") {
     setValue("input-json", JSON.stringify(c.script.batches[0]));
     click("send");
@@ -400,6 +445,39 @@ async function runCase(api: ShowApi, c: ShowCase, timeoutMs: number): Promise<st
     if (text("run-state") !== "静止") problems.push(`跳回终点后运行状态显示“${text("run-state")}”`);
     extra = `；跳到第 ${t.k} 个、后退到第 ${t.k - 1} 个、再跳回第 ${c.units} 个，状态与记录都与 CPU 相同`;
   }
+  if (c.kind === "snapshot") {
+    // 时间轴的起点是恢复的快照：跳回第 0 个处理单元再捕获，文本与原快照相同；再跳回终点，记录不变
+    setValue("unit-jump", "0");
+    click("unit-jump-go");
+    click("snapshot-capture");
+    if (el<HTMLTextAreaElement>("snapshot-json").value !== c.snapshot!.text) problems.push("跳回时间轴起点后的现场与恢复的快照不同");
+    setValue("unit-jump", String(c.units));
+    click("unit-jump-go");
+    if (api.exportRecords() !== c.expected) problems.push("从快照重放到终点后执行记录与 CPU 不同");
+    extra += "；跳回时间轴起点的现场与快照逐字节相同，重放到终点记录相同";
+    // 交给 GPU：GPU 后端从这份快照继续到静止，与 CPU 后端对拍；页面随即显示 GPU 结果，切回后是原来的会话
+    const before = api.session();
+    click("snapshot-gpu");
+    await until("交给 GPU 继续执行完成", () => !el<HTMLButtonElement>("snapshot-gpu").disabled && (api.session() !== before || text("snapshot-error") !== ""), timeoutMs);
+    if (!text("snapshot-gpu-result").includes("逐字节相同")) problems.push(`交给 GPU：${text("snapshot-gpu-result")}${text("snapshot-error")}`);
+    if (!api.session().gpu) problems.push("交给 GPU 之后没有显示 GPU 结果");
+    else sameQ(api, c.q, "交给 GPU 继续执行的结果", problems);
+    click("gpu-view-cpu");
+    if (api.session() !== before) problems.push("交给 GPU 之后切回 CPU 现场不是原来的会话");
+    extra += `；交给 GPU 继续执行：${text("snapshot-gpu-result")}`;
+    // GPU 单步：文本框中仍是这份快照；每次执行一个处理单元，写回的快照与 CPU 后端执行同样个数的单元后逐字节相同
+    for (const [i, expected] of c.snapshot!.gpuSteps.entries()) {
+      const shown = api.session();
+      click("snapshot-gpu-step");
+      await until(`GPU 单步第 ${i + 1} 次完成`, () => !el<HTMLButtonElement>("snapshot-gpu-step").disabled && (api.session() !== shown || text("snapshot-error") !== ""), timeoutMs);
+      if (!text("snapshot-gpu-result").includes("逐字节相同")) problems.push(`GPU 单步第 ${i + 1} 次：${text("snapshot-gpu-result")}${text("snapshot-error")}`);
+      if (el<HTMLTextAreaElement>("snapshot-json").value !== expected) problems.push(`GPU 单步第 ${i + 1} 次写回的快照与 CPU 后端不同`);
+      if (!api.session().gpu) problems.push(`GPU 单步第 ${i + 1} 次之后没有显示 GPU 结果`);
+    }
+    click("gpu-view-cpu");
+    if (api.session() !== before) problems.push("GPU 单步之后切回 CPU 现场不是原来的会话");
+    extra += `；GPU 单步 ${c.snapshot!.gpuSteps.length} 次，写回的快照都与 CPU 后端逐字节相同`;
+  }
   if (c.kind === "canvas") {
     await api.renderer("auto");
     if (text("render-status") !== "WebGPU") problems.push(`恢复后渲染显示“${text("render-status")}”`);
@@ -436,7 +514,7 @@ export async function verify(api: ShowApi, job: unknown): Promise<void> {
     await api.ready;
     await until("示例加载", () => api.examples().size > 0, timeoutMs);
     // 打开要读取的窗口：隐藏或收起的窗口不重建列表。
-    for (const key of ["events", "tasks", "history", "inspector", "output", "render", "observe", "unit"]) api.open(key);
+    for (const key of ["events", "tasks", "history", "inspector", "output", "render", "observe", "unit", "snapshot"]) api.open(key);
     for (const c of cases) {
       try {
         results.push({ case: c.name, passed: true, detail: await runCase(api, c, timeoutMs) });

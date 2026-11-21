@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "generated_at_utc": "2026-11-13T07:33:39+00:00",
+  "generated_at_utc": "2026-11-19T11:58:26+00:00",
   "scope": "JKRD7 §2/§3/§5/§6.4/§8 static rules, bit spelling in the JSON source text, snapshot checks (snapshot/Snapshot.md), document JSON, model asset, fixtures, display-page examples, links and index; no execution (see reports/reference-run.json and reports/gpu-run.json)",
   "checks": [
     {
@@ -569,9 +569,9 @@
     "AGENTS.md": "e1eff90290a6e691a93a56bb2078afa36524cab6edc007953522072c4e6e1c2a",
     "JKRD7.md": "5f06d303c875c2824f919d039c25df04e367d322ce498ce5e7adc114e90fbcb5",
     "README.md": "2f1f5daf086d6d13e96825aa940d2c9ffe13701c0d067c3ae8efb4006c601f7e",
-    "RunThread.md": "92c2e30de5b0531fa5cb42ff8bbf430bea2f0a0293f9bcbdfb5d1f60336e0408",
-    "TypeScript.md": "2d1cb3007c7a688845567079f89cb71edebfd84de0fa689c0096b06a3d426cb7",
-    "WebGPU.md": "11c2e53abaffc5419e70864fd93ec48d8abf461a5a4fe303e784cfd2d4927e16",
+    "RunThread.md": "ac0202d59c66d0836172173b85fc37ee84a2bade34099d59654f3a23d2369b7e",
+    "TypeScript.md": "e2dea2ecd3b767020768b504b6daa397a6f4fa4b4c17cd7ee8d6d4a4ac781d71",
+    "WebGPU.md": "4fd6384db9243847a0e73a3b24c2eb64315e3e6a5646f68b30be06f4739603e4",
     "assets/ascii-bit-design/digits.jkm.json": "7d75616eecd73587410927cb84fe6e90abeb0db575b76ac748ba26d1d3954ba8",
     "assets/jks-factory-v7-design/JKI.FACTORY.json": "410729692fba6f0e70c69ec78436c27923c4e6de6fb0ed244ce378eeacda19d8",
     "assets/jks-factory-v7-design/RAM.FACTORY.json": "9ec8a03b18c4552d3db4ec42fddbfdfe39f3fd6e29a5d06675ba727f61c42f8f",
@@ -581,9 +581,9 @@
     "docs/jkrd7-proposal-2026-11-05.md": "050f4b365a837e3b23f0167bbf6997e98601ce760bc98689128b5f8f3491e269",
     "docs/jkrd7-proposal-2026-11-06.md": "9fcbd3027b60425e3a803a49803c66b24986f6036073a7786c23a1ac175d4e03",
     "docs/modules/factory-pending.md": "e8139c930aa319f881d2ffcdeafeac86492a8ecfce65cda7fa020ba346718dc3",
-    "docs/web-show.md": "75c55baa65699f0005a3e4c2f116998deb0c88ed6b03acaa97300a95bf1506fa",
+    "docs/web-show.md": "a7cc27e98289f723965860bc9a20957dcd3763a438618f55a54ec0b918ec8fff",
     "jk.config.json": "79172e7bab2cf044e89a434dbcb196208f2e404edee4b1627beed64377f470fa",
-    "snapshot/Snapshot.md": "4bf00ae88d4780475a598c418321bfbf144e065f9f6871e68e5f6d3ff51e27c6",
+    "snapshot/Snapshot.md": "07d03e37dab6ab3d7521683b68ff20476f722b8f764d98c7f90e2e50e84af1a8",
     "snapshot/snapshot.ts": "7424c63f8cc80973df9a672fb23a98347fbf51d00fc5df5c167b50e9fef7c342",
     "src/doc.ts": "b35ec3bc87314457157bca33c296c1bebbe0d19c6ea3f46d6557bd30621dfc31",
     "src/model.ts": "277319631bb97e646322a39a3bbc14a995d0623b61f6923bb79d321cd8127178",

@@ -195,5 +195,5 @@ reports/                 四份核对报告
 - 展示页已有 JKM 工作区（[docs/web-show.md](docs/web-show.md)），3D 渲染与 GPU 后端共用设备。
 - 还没有做的：
   - 发布用的打包（例如用 esbuild 生成单个 JavaScript 文件）；
-  - 展示页的共享模型池（用户 2026-11-08 决定延后）；快照窗口见 [snapshot/Snapshot.md](snapshot/Snapshot.md) 第 6 节；
-  - 页面直接读取 GPU 状态缓冲区、GPU 单步（WebGPU.md 第 11 节第 2 阶段的其余部分）。
+  - 展示页的共享模型池（用户 2026-11-08 决定延后）；快照窗口与 GPU 单步已由快照模块实现，见 [snapshot/Snapshot.md](snapshot/Snapshot.md) 第 4 节；
+  - 页面直接读取 GPU 状态缓冲区（WebGPU.md 第 11 节第 2 阶段的其余部分）。

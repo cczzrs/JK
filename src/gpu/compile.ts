@@ -26,12 +26,13 @@ export const F_WATCH = 8;
 /**
  * 每个实例状态区开头的头部字（WebGPU.md §5）。MODE 是当前事务层数：0 表示不在事务中。
  * 各层事务 FIFO 的位置在状态区的 LV 段（每层 4 个字：事件头、事件数、任务头、任务数）。
+ * UNITS_LEFT 是还能执行的处理单元数，为 0 时实例停下；NONE 表示不限（snapshot/Snapshot.md C5）。
  */
 export const H = {
   STATUS: 0, MODE: 1, EV_HEAD: 2, EV_LEN: 3, TK_HEAD: 4, TK_LEN: 5, INJ_POS: 6, INJ_LEN: 7, STEPS: 8, BATCH: 9,
-  TX_STEPS: 10,
+  TX_STEPS: 10, UNITS_LEFT: 11,
 } as const;
-export const HEADER_WORDS = 11;
+export const HEADER_WORDS = 12;
 
 /** 记录字的种类（高 2 位）；低 28 位是节点编号。 */
 export const REC_INJECT = 0;

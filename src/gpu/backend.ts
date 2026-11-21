@@ -28,6 +28,8 @@ export interface GpuInstance {
   batches: readonly (readonly string[])[];
   /** 已编码的起始状态（长度为 Layout.stateWords）；省略时从模型初值开始。 */
   start?: Uint32Array;
+  /** 执行这么多个处理单元（JKRD7 §7.1）后停下，之后的批不再注入；省略时不限（snapshot/Snapshot.md C5）。 */
+  units?: number;
 }
 
 export interface GpuError {
@@ -151,6 +153,10 @@ export class GpuExecutor {
       const st = state.subarray(i * l.stateWords, (i + 1) * l.stateWords);
       if (inst.start) st.set(inst.start);
       else this.initState(st);
+      if (inst.units !== undefined) {
+        if (!Number.isInteger(inst.units) || inst.units < 0 || inst.units >= NONE) throw new Error(`处理单元数 ${inst.units} 不合法`);
+        st[H.UNITS_LEFT] = inst.units;
+      }
     });
 
     const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
@@ -257,6 +263,7 @@ export class GpuExecutor {
     const { c, l } = this;
     st.fill(0);
     st[H.BATCH] = NONE;
+    st[H.UNITS_LEFT] = NONE;
     for (let i = 0; i < c.n; i++) st[l.s.Q + i] = c.q0[i];
     st.fill(NONE, l.s.SLOT, l.s.SLOT + c.nSlots);
   }

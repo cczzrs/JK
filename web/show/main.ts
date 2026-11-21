@@ -14,7 +14,7 @@ import { Session, type Step, type Unit } from "./session.ts";
 import { type Loaded, current, state } from "./state.ts";
 import { clearRender, listedMembers, outputDataText, outputListText, renderAll, renderInspector, renderPanels, renderUnit, setPanelHooks } from "./panels.ts";
 import { Playback } from "./playback.ts";
-import { GpuRunner } from "./gpu-run.ts";
+import { type GpuRunResult, GpuRunner } from "./gpu-run.ts";
 import { SharedDevice } from "./gpu-device.ts";
 import { NetworkView } from "./scene/view.ts";
 import { setupSceneFullscreen } from "./scene/fullscreen.ts";
@@ -26,6 +26,8 @@ import { byId, clone, errorMessage, pretty, setText } from "./ui/dom.ts";
 import { OutputChoiceStore } from "./ui/output-choices.ts";
 import { selectTab, setupTabs } from "./ui/tabs.ts";
 import type { GpuSnapshotResult } from "../../snapshot/gpu.ts";
+import { type Snapshot, checkSnapshot, formatSnapshot } from "../../snapshot/snapshot.ts";
+import { takeSnapshot } from "../../snapshot/cpu.ts";
 
 const $ = (id: string): HTMLElement => byId(id);
 const input = (id: string): HTMLInputElement => byId(id, HTMLInputElement);
@@ -183,7 +185,7 @@ async function readJsonFile(file: File): Promise<unknown> {
 }
 
 /** 会执行的操作：显示 GPU 结果时先切回 CPU 现场（GPU 结果只读）。 */
-const EXECUTING = new Set(["play", "step", "step-back", "unit-jump-go", "send", "reset", "script-run", "model-apply", "image-convert"]);
+const EXECUTING = new Set(["play", "step", "step-back", "unit-jump-go", "send", "reset", "script-run", "model-apply", "image-convert", "snapshot-restore"]);
 
 function action(id: string, fn: () => unknown, errorId?: string): void {
   $(id).addEventListener("click", async () => {
@@ -488,7 +490,7 @@ action("step", () => {
 });
 action("step-back", () => {
   playback.back();
-  message(`已后退到第 ${current().session.units} 个处理单元（从初值重新执行，输入按记录的位置重新注入）。`);
+  message(`已后退到第 ${current().session.units} 个处理单元（从时间轴的起点重新执行，输入按记录的位置重新注入）。`);
 });
 action("unit-jump-go", () => {
   playback.jumpTo(Number(input("unit-jump").value));
@@ -574,27 +576,32 @@ action("script-run", () => {
 
 /** GPU 后端：从初值整段执行运行脚本（每个实例一个调用），与 CPU 后端逐字节对拍。 */
 async function gpuRun(): Promise<void> {
-  const { loaded: l } = current();
   const script = checkedScript(area("script-json").value);
   if (script.model !== input("model-path").value.trim()) throw new Error("脚本 model 与当前 JKM 文件标识不一致。");
   const count = Number(input("gpu-instances").value);
   const limits = APP_CONFIG.gpu.instances;
   if (!Number.isInteger(count) || count < limits.min || count > limits.max) throw new Error(`实例数必须是 ${limits.min}—${limits.max} 的整数`);
-  button("gpu-run").disabled = true;
-  setText("gpu-result", "正在 GPU 上执行…");
+  await gpuExecute("gpu-run", "gpu-result", script, count);
+  if (cpuSession) showGpu(); // 正在显示 GPU 结果时换成这一次的结果
+}
+
+/** 在 GPU 上执行并对拍，结果留给“GPU 结果”的显示与下载；给出 start 时从这份快照继续，再给出 units 时只执行这么多个处理单元（Snapshot.md 第 4 节）。 */
+async function gpuExecute(buttonId: string, resultId: string, script: RunScript, count: number, start?: Snapshot, units?: number): Promise<GpuRunResult> {
+  button(buttonId).disabled = true;
+  setText(resultId, "正在 GPU 上执行…");
   try {
     const device = await devices.acquire();
-    const result = await gpuRunner.run(device, l, script, count);
+    const result = await gpuRunner.run(device, current().loaded, script, count, start, units);
     gpuDispatches += result.dispatches;
     gpuRecords = result.records ? { run: script.run, text: result.records } : null;
     gpuResults = result.results;
     input("gpu-view-instance").max = String(result.results.length);
     button("gpu-view-gpu").disabled = false;
-    if (cpuSession) showGpu(); // 正在显示 GPU 结果时换成这一次的结果
     button("gpu-download").disabled = !gpuRecords;
-    setText("gpu-result", result.text + (devices.adapter ? ` · ${devices.adapter}` : ""));
+    setText(resultId, result.text + (devices.adapter ? ` · ${devices.adapter}` : ""));
+    return result;
   } finally {
-    button("gpu-run").disabled = false;
+    button(buttonId).disabled = false;
     render();
   }
 }
@@ -660,6 +667,65 @@ action("gpu-run", () => gpuRun(), "gpu-result");
 action("gpu-download", () => {
   if (gpuRecords) download(`${gpuRecords.run}.gpu.trace.jsonl`, gpuRecords.text, "application/x-ndjson");
 });
+
+// -- 快照窗口（snapshot/Snapshot.md 第 4 节） ------------------------------------
+
+/** 解析并检查快照窗口中的快照（对照当前模型）。 */
+function checkedSnapshot(): Snapshot {
+  const snapshot = parseJson(area("snapshot-json").value);
+  const problems = checkSnapshot(snapshot, current().loaded.model);
+  if (problems.length) throw new Error("快照不合法：\n" + problems.join("\n"));
+  return snapshot as Snapshot;
+}
+
+// 捕获：页面只在两个处理单元之间停下，所以当前现场就是合法的快照点；出错停下的会话停在事务中，不能捕获。
+action("snapshot-capture", () => {
+  playback.pause();
+  const { session } = current();
+  if (session.stopped) throw new Error("执行已停止在出错的位置，不是两个处理单元之间，不能捕获快照");
+  area("snapshot-json").value = formatSnapshot(takeSnapshot(session.ex, input("snapshot-name").value));
+  render();
+  const snapshot = checkedSnapshot();
+  message(`已捕获快照 ${snapshot.snapshot}（第 ${session.units} 个处理单元之后）。`);
+}, "snapshot-error");
+jsonFileInput("snapshot-file", (raw) => {
+  area("snapshot-json").value = formatSnapshot(raw);
+  setText("snapshot-error", "");
+  checkedSnapshot();
+}, "snapshot-error");
+action("snapshot-download", () => {
+  const snapshot = checkedSnapshot();
+  download(`${snapshot.snapshot}.snapshot.json`, formatSnapshot(snapshot));
+}, "snapshot-error");
+// 恢复：新的会话以快照为时间轴的起点，保持暂停，现场停在快照处。
+action("snapshot-restore", () => {
+  const snapshot = checkedSnapshot();
+  playback.begin(Session.fromSnapshot(current().loaded.model, snapshot, APP_CONFIG.view.traceRows));
+  render();
+  message(`已从快照 ${snapshot.snapshot} 恢复；时间轴从这份快照重新开始，点击播放或单步继续。`);
+}, "snapshot-error");
+// 交给 GPU：GPU 后端从文本框中的快照继续运行到静止，与 CPU 后端从同一份快照继续的结果对拍，再显示 GPU 结果。
+action("snapshot-gpu", async () => {
+  const snapshot = checkedSnapshot();
+  const script: RunScript = { run: snapshot.snapshot, model: input("model-path").value.trim(), batches: [] };
+  await gpuExecute("snapshot-gpu", "snapshot-gpu-result", script, 1, snapshot);
+  input("gpu-view-instance").value = "1";
+  selectTab("gpu-view", "gpu");
+  showGpu();
+}, "snapshot-error");
+// GPU 单步：GPU 后端从文本框中的快照执行一个处理单元（Snapshot.md C5），与 CPU 后端执行同一个单元对拍；
+// 相同时把 GPU 停下处的快照写回文本框（名称不变），再点一次就接着执行下一个单元。
+action("snapshot-gpu-step", async () => {
+  const snapshot = checkedSnapshot();
+  if (Object.values(snapshot.threads).every((t) => !t.events.length && !t.tasks.length)) throw new Error("快照已静止，没有可执行的处理单元");
+  const script: RunScript = { run: snapshot.snapshot, model: input("model-path").value.trim(), batches: [] };
+  const result = await gpuExecute("snapshot-gpu-step", "snapshot-gpu-result", script, 1, snapshot, 1);
+  const next = result.results[0].snapshot;
+  if (result.same && next) area("snapshot-json").value = formatSnapshot({ ...next, snapshot: snapshot.snapshot });
+  input("gpu-view-instance").value = "1";
+  selectTab("gpu-view", "gpu");
+  showGpu();
+}, "snapshot-error");
 
 action("observe-open", () => desktop.show("observe-dialog"));
 action("render-clear", () => {

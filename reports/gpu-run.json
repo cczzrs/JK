@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "generated_at_utc": "2026-11-13T07:33:49+00:00",
+  "generated_at_utc": "2026-11-19T12:54:26+00:00",
   "semantics": "GPU backend (WebGPU, one invocation per instance, serial micro-steps of JKRD7 §7) compared byte for byte with the CPU backend in the same page: records, end-of-run snapshots, snapshot resume, capacity errors",
   "scope": "single-thread models; this machine's Chrome and GPU only; throughput figures are indicative, not a benchmark",
   "adapter": {
@@ -42,6 +42,11 @@
       "detail": "Snapshot.md 的 M_TX 快照与随机模型 150 次中途快照（其中 45 次带未处理的事件或任务）载入 GPU 后继续运行，与 CPU 不同的有 0 个"
     },
     {
+      "case": "GPU：按处理单元停下",
+      "passed": true,
+      "detail": "M_TX 注入两次 G1.Q10、执行 5 个处理单元（第一个事务刚结束）后停下，快照与 Snapshot.md 第 2 节相同；随机模型 150 次（各停在第 0—40 个处理单元，其中 65 次停在 FIFO 未空处），执行记录或快照与 CPU 不同的有 0 个"
+    },
+    {
       "case": "GPU：容量与错误",
       "passed": true,
       "detail": "事件 FIFO 容量设为 6 时，一批 9 个输入的实例报告“事件 FIFO 溢出”并停下，同一次运行中的另一个实例不受影响，记录与 CPU 相同；步数上限设为 10 时报告“超过一批的步数上限”；事务步数上限设为 50、嵌套层数上限设为 2 时，分别报告“事务超过步数上限”“事务嵌套超过层数上限”，停下的位置与已有记录都与 CPU 相同"
@@ -49,31 +54,31 @@
   ],
   "throughput": {
     "instances": 16384,
-    "gpuMs": 205.40000009536743,
-    "kernelMs": 58.90000009536743,
-    "decodeMs": 126.79999995231628,
-    "cpuMs": 1069.7999999523163,
+    "gpuMs": 369.7999999523163,
+    "kernelMs": 72.09999990463257,
+    "decodeMs": 258.09999990463257,
+    "cpuMs": 2669.2999999523163,
     "dispatches": 1,
     "same": true,
-    "bytesPerInstance": 5608
+    "bytesPerInstance": 5612
   },
   "sha256": {
     "JKRD7.md": "5f06d303c875c2824f919d039c25df04e367d322ce498ce5e7adc114e90fbcb5",
     "assets/ascii-bit-design/digits.jkm.json": "7d75616eecd73587410927cb84fe6e90abeb0db575b76ac748ba26d1d3954ba8",
     "snapshot/cpu.ts": "0f3601a5184e6d9a216aee5ff4c6e15dc39405b4ecb91e998a125f3bde9004fc",
-    "snapshot/gpu.ts": "4ed4987f0b32351bdc06d6ac36567be46b1356c3a33970bd4beffc5cded3d73f",
+    "snapshot/gpu.ts": "35ccec3e7dc1f48432f15321c44399c2c18c3f2cee1285ce8e14d35066177664",
     "snapshot/snapshot.ts": "7424c63f8cc80973df9a672fb23a98347fbf51d00fc5df5c167b50e9fef7c342",
     "src/cpu.ts": "ff4232d8923a40e9ded1f5f2f58079751a972172f3754c1f8fd004d811abc7e7",
     "src/doc.ts": "b35ec3bc87314457157bca33c296c1bebbe0d19c6ea3f46d6557bd30621dfc31",
     "src/executor.ts": "1bd746df062dfc8ecf1bdfe48e6f6916d842547be5a6d25ed37d197ea40b7eb0",
-    "src/gpu/backend.ts": "36b6a0a13ee3cdfeefaf00ace1bfa474f85f383bb96d8d23aad8c6f63a57a78e",
-    "src/gpu/compile.ts": "d7f10ef1c97cc420a9fc8c6bba5f2a8527e69ac89d4f6eff87d1e5ea55c82d09",
-    "src/gpu/kernel.ts": "ca2795eb82ce52068fd4cb1f98aa19835ca80da18002bc2e05e43d93ca2dc3b0",
+    "src/gpu/backend.ts": "0a356964bf73ae14c3171b07fe29fc761e5396330642e4eabccadafc71e026c1",
+    "src/gpu/compile.ts": "a64fc5a8aef4fff8f4ca76e3ece5bb1a0e056b34bf8de2b52cabf58c0c41004b",
+    "src/gpu/kernel.ts": "32950ec60f22e6b1d588a302188e31585f7be1f0b5a20a7cc90cc9a8a10c2d7a",
     "src/model.ts": "277319631bb97e646322a39a3bbc14a995d0623b61f6923bb79d321cd8127178",
     "src/record.ts": "b17ad5fc466117eda41def3a9afcd47014d217e21c11b5326190e37184e6ba5c",
     "src/testing/cases.ts": "6c3dae3a1f161de6ad98382ec8d682c79230041d6bf13fd5aa78bf1b880ada41",
     "src/testing/fixtures.ts": "7fe9e805b2ec0fd61aa7bf1051720b741cf82d485b8f03620a1597e3c5f13927",
-    "src/testing/gpu-cases.ts": "47c44a88c51d56ba4a58e9c664e0f9fb4e814c3cf8eaf83710bef75a1fab7ad8",
+    "src/testing/gpu-cases.ts": "9c32021a338a8f9a5cf4564ae16dc47e2966b2b7d72dfdedcb28fa074599c5ee",
     "src/testing/random.ts": "690b7384041ec9d52a2feb99bb8c988f36a2363abbe85d1ed6a00f9308b73fa4",
     "src/testing/static.ts": "89dfd573104166dd457cfed11a14ea60151f87b1a7d160f74c5af707cefb8a1d",
     "tools/gpu.ts": "83b9f4b3ac3309805558d8657da7fbc69ddc0da3158233af29b3d14f533e526e",

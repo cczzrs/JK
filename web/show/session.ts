@@ -192,6 +192,9 @@ export class Session {
   /** 只用于显示 GPU 结果的会话：第几个实例（从 1 起）；交互执行的会话为 null。 */
   gpu: { instance: number } | null = null;
 
+  /** 时间轴的起点：null 为模型初值；从快照恢复的会话是那份快照（snapshot/Snapshot.md 第 4 节）。 */
+  origin: Snapshot | null = null;
+
   constructor(model: Model, historyRows = 120) {
     this.model = model;
     this.historyRows = historyRows;
@@ -218,6 +221,22 @@ export class Session {
       }
     }
     return session;
+  }
+
+  /**
+   * 从快照恢复：新的会话以快照为起点，处理单元从 0 计，执行记录为空（快照不含这两项，Snapshot.md 第 2.2 节）。
+   * 载入前检查快照，不通过时抛出。
+   */
+  static fromSnapshot(model: Model, snapshot: Snapshot, historyRows = 120): Session {
+    const session = new Session(model, historyRows);
+    loadSnapshot(session.ex, snapshot);
+    session.origin = snapshot;
+    return session;
+  }
+
+  /** 同一起点的新会话（时间轴后退、跳转时从起点重新执行）。 */
+  restarted(): Session {
+    return this.origin ? Session.fromSnapshot(this.model, this.origin, this.historyRows) : new Session(this.model, this.historyRows);
   }
 
   /** 两个 FIFO 都为空（静止）。 */

@@ -1,6 +1,6 @@
 /**
  * GPU 后端的快照（snapshot/Snapshot.md 第 4 节）：快照与 GPU 实例状态区之间的转换，
- * 以及带起始快照、交回结束快照的运行。状态区的布局见 WebGPU.md 第 6 节。
+ * 以及带起始快照、交回结束快照的运行。状态区的布局见 WebGPU.md 第 5 节。
  */
 
 import { type Bit, VERSION } from "../src/model.ts";
@@ -12,6 +12,8 @@ import { type Snapshot, requireSnapshot } from "./snapshot.ts";
 export interface GpuSnapshotInstance {
   batches: readonly (readonly string[])[];
   start?: Snapshot;
+  /** 执行这么多个处理单元后停下（GpuInstance.units，Snapshot.md 第 7 节 C5）；从快照开始时，先运行到静止的部分也计入。 */
+  units?: number;
 }
 
 /** 运行结束时的快照；出错的实例没有快照。 */
@@ -96,7 +98,7 @@ export function decodeSnapshot(gpu: GpuExecutor, st: Uint32Array, name = "S1"): 
  */
 export async function runWithSnapshots(gpu: GpuExecutor, instances: readonly GpuSnapshotInstance[]): Promise<GpuSnapshotResult[]> {
   const results = await gpu.run(instances.map((inst) => ({
-    batches: inst.start ? [[], ...inst.batches] : inst.batches, start: inst.start && encodeSnapshot(gpu, inst.start),
+    batches: inst.start ? [[], ...inst.batches] : inst.batches, start: inst.start && encodeSnapshot(gpu, inst.start), units: inst.units,
   })));
   return results.map((r) => ({ ...r, snapshot: r.state && decodeSnapshot(gpu, r.state) }));
 }

@@ -288,19 +288,20 @@ fn quiescent() -> bool {
   return ld(H_MODE) == 0u && ld(H_EV_LEN) == 0u && ld(H_TK_LEN) == 0u && ld(H_INJ_POS) >= ld(H_INJ_LEN);
 }
 
-fn micro_step() {
+// 返回这一微步是否完成了一个处理单元（JKRD7 §7.1）：顶层的一次投递、一个节点任务，或一个事务的结束
+fn micro_step() -> bool {
   let pos = ld(H_INJ_POS);
   if (pos < ld(H_INJ_LEN)) { // 注入本批输入
     let i = IN[ib + 1u + pos];
     rec((REC_INJECT << 30u) | i);
     ev_push(i);
     sto(H_INJ_POS, pos + 1u);
-    return;
+    return false;
   }
   let d = ld(H_MODE);
   if (d > 0u) { // 第 d 层事务中：事务事件优先，其次事务任务，都空时本层事务结束，回到外层
     if (ld(lv(1u)) > 0u) {
-      if (!tx_step()) { return; }
+      if (!tx_step()) { return false; }
       let h = ld(lv(0u));
       let src = ld(lev_base() + h);
       sto(lv(0u), (h + 1u) % LEV_CAP);
@@ -311,14 +312,15 @@ fn micro_step() {
       let o = ltk_base() + h * TK_STRIDE;
       let kind = ld(o);
       let i = ld(o + 1u);
-      if (kind == 0u && !tx_step()) { return; }
+      if (kind == 0u && !tx_step()) { return false; }
       sto(lv(2u), (h + 1u) % LTK_CAP);
       sto(lv(3u), ld(lv(3u)) - 1u);
       if (kind == 0u) { run_task(i, true); } else { start_tx(o); } // 嵌套事务在高一层执行；本层的任务项不会被覆盖
     } else {
       sto(H_MODE, d - 1u);
+      return d == 1u;
     }
-    return;
+    return false;
   }
   if (ld(H_EV_LEN) > 0u) { // 事件优先：先出队，再投递
     let h = ld(H_EV_HEAD);
@@ -326,7 +328,7 @@ fn micro_step() {
     sto(H_EV_HEAD, (h + 1u) % EV_CAP);
     sto(H_EV_LEN, ld(H_EV_LEN) - 1u);
     deliver(src, false);
-    return;
+    return true;
   }
   if (ld(H_TK_LEN) > 0u) {
     let o = S_TK + ld(H_TK_HEAD) * TK_STRIDE;
@@ -335,7 +337,9 @@ fn micro_step() {
     sto(H_TK_HEAD, (ld(H_TK_HEAD) + 1u) % TK_CAP);
     sto(H_TK_LEN, ld(H_TK_LEN) - 1u);
     if (kind == 0u) { run_task(i, false); } else { start_tx(o); } // 事务执行期间 thread 的 FIFO 不追加，任务项不会被覆盖
+    return kind == 0u;
   }
+  return false;
 }
 
 @compute @workgroup_size(${WORKGROUP_SIZE})
@@ -346,7 +350,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   rb = inst * REC_WORDS;
   ib = inst * P.in_words;
   rlen = 0u;
-  if (ok() && ld(H_BATCH) != P.batch) { // 新的一批
+  if (ok() && ld(H_UNITS_LEFT) != 0u && ld(H_BATCH) != P.batch) { // 新的一批；按处理单元停下的实例不再注入
     sto(H_BATCH, P.batch);
     sto(H_INJ_POS, 0u);
     sto(H_INJ_LEN, IN[ib]);
@@ -354,14 +358,14 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
   var budget = P.budget;
   loop {
-    if (!ok() || quiescent() || budget == 0u || rlen + MAX_REC_STEP > REC_CAP) { break; }
+    if (!ok() || quiescent() || ld(H_UNITS_LEFT) == 0u || budget == 0u || rlen + MAX_REC_STEP > REC_CAP) { break; }
     if (ld(H_STEPS) >= P.step_limit) { fail(ERR_STEPS); break; }
-    micro_step();
+    if (micro_step() && ld(H_UNITS_LEFT) != NONE) { sto(H_UNITS_LEFT, ld(H_UNITS_LEFT) - 1u); }
     sto(H_STEPS, ld(H_STEPS) + 1u);
     budget = budget - 1u;
   }
   REC[rb] = rlen;
-  REC[rb + 1u] = select(0u, 1u, !quiescent()) | (S[sb + H_STATUS] << 8u);
+  REC[rb + 1u] = select(0u, 1u, !quiescent() && ld(H_UNITS_LEFT) != 0u) | (S[sb + H_STATUS] << 8u);
 }
 `;
 }

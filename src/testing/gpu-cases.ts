@@ -134,6 +134,48 @@ export async function runGpuCases(ctx: CaseContext, device: GPUDevice, log: (lin
       `Snapshot.md 的 M_TX 快照与随机模型 150 次中途快照（其中 ${pending} 次带未处理的事件或任务）载入 GPU 后继续运行，与 CPU 不同的有 ${bad} 个`);
   }
 
+  // 按处理单元停下（snapshot/Snapshot.md C5）：GPU 执行 k 个处理单元后停下，状态区的快照与 CPU 执行同样 k 个单元后的快照相同
+  {
+    const docSnap = docBlock<Snapshot>(ctx.snapshotDoc, "snapshot");
+    const ref = new CpuExecutor(new Model(models.get("M_TX")!, "cpu"));
+    ref.inject("G1.Q10");
+    ref.inject("G1.Q10");
+    while (!ref.log.some((e) => e.kind === "tx_end")) ref.step(); // 与 cases.ts 的快照案例相同：第一个事务刚结束
+    const tx = await GpuExecutor.create(device, new Model(models.get("M_TX")!, "gpu"));
+    const [doc] = await runWithSnapshots(tx, [{ batches: [["G1.Q10", "G1.Q10"]], units: ref.units }]);
+    tx.destroy();
+    const docSame = doc.snapshot !== null && formatSnapshot({ ...doc.snapshot, snapshot: docSnap.snapshot }) === formatSnapshot(docSnap);
+    const rng = new Random(23);
+    let bad = 0;
+    let paused = 0;
+    let first: string | undefined;
+    for (let i = 0; i < 150; i++) {
+      const data = randomModel(rng);
+      const batches = randomBatches(rng);
+      const units = rng.randint(0, 40);
+      const cpu = new CpuExecutor(new Model(data, "cpu"));
+      for (const batch of batches) {
+        if (cpu.units >= units) break;
+        for (const item of batch) cpu.inject(item);
+        while (cpu.units < units && cpu.step());
+      }
+      const gpu = await GpuExecutor.create(device, new Model(data, "gpu"));
+      const [r] = await runWithSnapshots(gpu, [{ batches, units }]);
+      gpu.destroy();
+      const snap = takeSnapshot(cpu, "S1");
+      const thread = Object.values(snap.threads)[0];
+      if (thread && (thread.events.length || thread.tasks.length)) paused++;
+      if (r.error || r.snapshot === null || formatRecords(cpu.record()) !== formatRecords(r.records)
+        || formatSnapshot(snap) !== formatSnapshot(r.snapshot)) {
+        bad++;
+        first ??= `模型 ${i}（${units} 个单元）${r.error ? `：${r.error.message}` : ""}`;
+      }
+    }
+    check("GPU：按处理单元停下", docSame && bad === 0,
+      `M_TX 注入两次 G1.Q10、执行 ${ref.units} 个处理单元（第一个事务刚结束）后停下，快照${docSame ? "与" : "不同于"} Snapshot.md 第 2 节${docSame ? "相同" : ""}；`
+      + `随机模型 150 次（各停在第 0—40 个处理单元，其中 ${paused} 次停在 FIFO 未空处），执行记录或快照与 CPU 不同的有 ${bad} 个${first ? `（${first}）` : ""}`);
+  }
+
   // 容量与错误
   {
     const gpu = await GpuExecutor.create(device, new Model(ctx.ascii, "ascii"), { capacity: { events: 6 } });
