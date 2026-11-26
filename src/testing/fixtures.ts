@@ -87,6 +87,14 @@ export function clone<T>(value: T): T {
   return structuredClone(value);
 }
 
+/** 与 Object 原型上的属性同名、但合法的 thread 名（JKRD7 §8.1“名称不限”）。 */
+export const PROTOTYPE_THREADS = ["constructor", "__proto__"];
+
+/** 把单 thread 模型的 thread 名换成 name。 */
+export function renameThread(data: unknown, name: string): unknown {
+  return JSON.parse(JSON.stringify(data), (key, value: unknown) => (key === "thread" ? name : key === "threads" ? [name] : value));
+}
+
 /** 加载模型、按顺序注入一批输入并运行到静止。 */
 export function run(data: unknown, injections: readonly string[], options: CpuOptions = {}, source = "case"): CpuExecutor {
   const ref = new CpuExecutor(new Model(data, source), options);

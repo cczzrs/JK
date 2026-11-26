@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "generated_at_utc": "2026-11-18T11:10:25+00:00",
+  "generated_at_utc": "2026-11-22T11:15:35+00:00",
   "semantics": "display page (web/show) driven through its own controls: run scripts with and without animation, input batches sent between units and stepped one unit at a time (step counts from the executor's trace), timeline jump/back/forward by re-execution, the snapshot window (capture mid-run, load, restore, continue, hand over to the GPU backend, GPU single step), Canvas 2D fallback, image-to-input, a transaction stopped at the step limit, an old-format model rejected, all layouts, JKS details, GPU backend instances; the page's exported records are compared byte for byte with the CPU backend (src/executor.ts), and the displayed units, FIFO sizes, outputs, last history row, per-node q in the inspector and q/count labels in the 3D scene with the CPU backend's state; the output list window (row count and last row per record mode: every output, slice or real run, and each output group as trigger group), the output render window (kara clears, render-all restores the row count; ASCII text for the done group of the ASCII model) and which output-node animations the scene keeps (by output format, slice record)",
   "scope": "single-thread models from JKRD7 §9.4/§10 and the ASCII attachment; this machine's Chrome and GPU only; the snapshot window (capture, load from file, restore, timeline replay from the restored snapshot, GPU continuation and GPU single step from the snapshot) on M_TX only; snapshot download and the shared model pool are not checked",
   "render": "WebGPU",
@@ -9,7 +9,7 @@
     {
       "case": "十选一 ASCII：JKRD7 §9.4 运行脚本，GPU 64 个实例对拍",
       "passed": true,
-      "detail": "96 条记录、6 个处理单元、28 个 q（节点详情与场景）与 CPU 后端一致；64 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 96 行 · GPU 5.0 ms（2 次调度）· CPU 单实例 2.7 ms（Worker） · apple · metal-3"
+      "detail": "96 条记录、6 个处理单元、28 个 q（节点详情与场景）与 CPU 后端一致；64 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 96 行 · GPU 3.5 ms（2 次调度）· CPU 单实例 1.8 ms（Worker） · apple · metal-3"
     },
     {
       "case": "十选一 ASCII：批执行（§7.5）运行 §9.4 脚本，执行记录与串行相同",
@@ -19,32 +19,32 @@
     {
       "case": "M_FLOW：运行脚本 6 批，GPU 2 个实例对拍",
       "passed": true,
-      "detail": "39 条记录、29 个处理单元、6 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 39 行 · GPU 2.0 ms（6 次调度）· CPU 单实例 0.3 ms（Worker） · apple · metal-3"
+      "detail": "39 条记录、29 个处理单元、6 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 39 行 · GPU 1.9 ms（6 次调度）· CPU 单实例 0.3 ms（Worker） · apple · metal-3"
     },
     {
       "case": "M_PATH：运行脚本 2 批，GPU 2 个实例对拍",
       "passed": true,
-      "detail": "12 条记录、10 个处理单元、3 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 12 行 · GPU 0.8 ms（2 次调度）· CPU 单实例 0.2 ms（Worker） · apple · metal-3"
+      "detail": "12 条记录、10 个处理单元、3 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 12 行 · GPU 4.9 ms（2 次调度）· CPU 单实例 0.2 ms（Worker） · apple · metal-3"
     },
     {
       "case": "M_SYNC：运行脚本 4 批，GPU 2 个实例对拍",
       "passed": true,
-      "detail": "13 条记录、9 个处理单元、4 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 13 行 · GPU 14.4 ms（4 次调度）· CPU 单实例 0.1 ms（Worker） · apple · metal-3"
+      "detail": "13 条记录、9 个处理单元、4 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 13 行 · GPU 2.2 ms（4 次调度）· CPU 单实例 0.1 ms（Worker） · apple · metal-3"
     },
     {
       "case": "M_TX：运行脚本 2 批，GPU 2 个实例对拍",
       "passed": true,
-      "detail": "16 条记录、6 个处理单元、4 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 16 行 · GPU 12.4 ms（2 次调度）· CPU 单实例 0.2 ms（Worker） · apple · metal-3"
+      "detail": "16 条记录、6 个处理单元、4 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 16 行 · GPU 13.6 ms（2 次调度）· CPU 单实例 0.2 ms（Worker） · apple · metal-3"
     },
     {
       "case": "M_NEST：运行脚本 2 批，GPU 2 个实例对拍",
       "passed": true,
-      "detail": "24 条记录、6 个处理单元、7 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 24 行 · GPU 9.7 ms（2 次调度）· CPU 单实例 0.2 ms（Worker） · apple · metal-3"
+      "detail": "24 条记录、6 个处理单元、7 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 24 行 · GPU 5.3 ms（2 次调度）· CPU 单实例 0.2 ms（Worker） · apple · metal-3"
     },
     {
       "case": "M_REG：运行脚本 4 批，GPU 2 个实例对拍",
       "passed": true,
-      "detail": "30 条记录、10 个处理单元、5 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 30 行 · GPU 7.5 ms（4 次调度）· CPU 单实例 0.0 ms（Worker） · apple · metal-3"
+      "detail": "30 条记录、10 个处理单元、5 个 q（节点详情与场景）与 CPU 后端一致；2 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 30 行 · GPU 4.4 ms（4 次调度）· CPU 单实例 0.0 ms（Worker） · apple · metal-3"
     },
     {
       "case": "M_FLOW：关闭跳过动画，逐单元播放",
@@ -84,7 +84,7 @@
     {
       "case": "M_TX：快照窗口——第 3 个处理单元后捕获、载入、恢复并继续，时间轴从快照重放，再交给 GPU 继续执行、GPU 单步两次",
       "passed": true,
-      "detail": "12 条记录、3 个处理单元、4 个 q（节点详情与场景）与 CPU 后端一致；第 3 个处理单元后捕获（事件 1 项、任务 1 项），载入文件并恢复后继续到静止；不合法的快照被拒绝；跳回时间轴起点的现场与快照逐字节相同，重放到终点记录相同；交给 GPU 继续执行：1 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 12 行 · GPU 2.6 ms（1 次调度）· CPU 单实例 0.4 ms（Worker） · apple · metal-3；GPU 单步 2 次，写回的快照都与 CPU 后端逐字节相同"
+      "detail": "12 条记录、3 个处理单元、4 个 q（节点详情与场景）与 CPU 后端一致；第 3 个处理单元后捕获（事件 1 项、任务 1 项），载入文件并恢复后继续到静止；不合法的快照被拒绝；跳回时间轴起点的现场与快照逐字节相同，重放到终点记录相同；交给 GPU 继续执行：1 个实例的执行记录与 CPU 后端逐字节相同 · 每个实例 12 行 · GPU 2.5 ms（1 次调度）· CPU 单实例 0.3 ms（Worker） · apple · metal-3；GPU 单步 2 次，写回的快照都与 CPU 后端逐字节相同；等待期间改动的文本不被写回覆盖"
     },
     {
       "case": "M_EXIT：事务超过步数上限时停止",
@@ -105,9 +105,9 @@
   "sha256": {
     "JKRD7.md": "5f06d303c875c2824f919d039c25df04e367d322ce498ce5e7adc114e90fbcb5",
     "assets/ascii-bit-design/digits.jkm.json": "7d75616eecd73587410927cb84fe6e90abeb0db575b76ac748ba26d1d3954ba8",
-    "snapshot/cpu.ts": "0f3601a5184e6d9a216aee5ff4c6e15dc39405b4ecb91e998a125f3bde9004fc",
-    "snapshot/gpu.ts": "d2392f864e1aadf590a34f26b5e6de41134bda7dd344901817e64d7a40859713",
-    "snapshot/snapshot.ts": "7424c63f8cc80973df9a672fb23a98347fbf51d00fc5df5c167b50e9fef7c342",
+    "snapshot/cpu.ts": "f783576b0cb4ac6138afcf55a9e9ea8bb6fe55018b7839153a973a0281817e88",
+    "snapshot/gpu.ts": "4ea5c50d2d89c6dd6eae49454f786436a5bf6a15df6f8bde489d5e061ee9de14",
+    "snapshot/snapshot.ts": "0b7f0127703d4b1fc1b7751dddec39cf9817794885f8795ea8774023ba0123ff",
     "src/cpu.ts": "ff4232d8923a40e9ded1f5f2f58079751a972172f3754c1f8fd004d811abc7e7",
     "src/doc.ts": "b35ec3bc87314457157bca33c296c1bebbe0d19c6ea3f46d6557bd30621dfc31",
     "src/executor.ts": "1bd746df062dfc8ecf1bdfe48e6f6916d842547be5a6d25ed37d197ea40b7eb0",
@@ -116,8 +116,8 @@
     "src/gpu/kernel.ts": "32950ec60f22e6b1d588a302188e31585f7be1f0b5a20a7cc90cc9a8a10c2d7a",
     "src/model.ts": "277319631bb97e646322a39a3bbc14a995d0623b61f6923bb79d321cd8127178",
     "src/record.ts": "b17ad5fc466117eda41def3a9afcd47014d217e21c11b5326190e37184e6ba5c",
-    "src/testing/cases.ts": "6c3dae3a1f161de6ad98382ec8d682c79230041d6bf13fd5aa78bf1b880ada41",
-    "src/testing/fixtures.ts": "7fe9e805b2ec0fd61aa7bf1051720b741cf82d485b8f03620a1597e3c5f13927",
+    "src/testing/cases.ts": "7960ac9d61d5b09a590a27542d95f128c3509c35081c9fc42227902b25c98c25",
+    "src/testing/fixtures.ts": "3c89f536d7d58ebcbddc03f89728403bcf09da6da1f3fde96743b64474817c6b",
     "src/testing/random.ts": "690b7384041ec9d52a2feb99bb8c988f36a2363abbe85d1ed6a00f9308b73fa4",
     "src/testing/static.ts": "89dfd573104166dd457cfed11a14ea60151f87b1a7d160f74c5af707cefb8a1d",
     "tools/chrome.ts": "819465329f3bfc6fb3ba5a66c5acdcd631dba33ebe2b06953c74ca2dab351804",
@@ -131,7 +131,7 @@
     "web/show/gpu-device.ts": "530fd992848d88f83030d60aec1fa711371ae4a0e901b78484f398d14eb1e7c1",
     "web/show/gpu-run.ts": "3af57beea38dbcf8d23f7a38292dd44ada69b6823534040b5e9c3c5ea591c9e7",
     "web/show/index.html": "c9da0a2c9568627f4c1b03582fa1af603eadc30a6113428b975c90c6b7baacc2",
-    "web/show/main.ts": "7aa1029a368f668f0bbc94f3248c976f3639a1dc5636b0f67758a60fabe761ec",
+    "web/show/main.ts": "ebf85050c25490bf937ce670b835adecb7a782abe04249277b2195d283fd426b",
     "web/show/output-list.ts": "9b04e26f98e765b55e9aceaee194f381f4d56df4256f5c19644e9426ba97110f",
     "web/show/panels.ts": "8de525b3c989757ff2d32964a69ef024add44b37f6c289b501b50f0ea5563689",
     "web/show/playback.ts": "4cf0f92efcaf89441db417364fad5d282733023d41aef59a9d420687336bf713",
@@ -166,6 +166,6 @@
     "web/show/ui/normalize.ts": "8b45c329b53533d9b53479635b6c6f8b827049e1bd1a8c70cfa84488294defe5",
     "web/show/ui/output-choices.ts": "e83e39f08aaf5ea44a374cc0c0d129d8b8153b742d00a4999178f21c3a9be280",
     "web/show/ui/tabs.ts": "6a8b0c3d167819676806e19439e1c36daa7ef1ab84f097b4ed04d7d793300363",
-    "web/show/verify.ts": "8c87553b91d9137657275ecce24e0294f2ca4f865bf39a670e2755164567940c"
+    "web/show/verify.ts": "c93547583f6039165d732752e9dbb20383cf0865e81da8eb0215fe28d88225ad"
   }
 }

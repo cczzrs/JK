@@ -30,8 +30,8 @@ function main(): number {
       model: rel(args.model!),
       batches: args.inject.length ? [args.inject] : [],
     };
-    const start = args.start ? readJson<Snapshot>(args.start) : undefined;
-    const ref = runScriptCpu(script, readJson(script.model), { batch: args.batch, before: start && ((ex) => resumeSnapshot(ex, start)) });
+    const start = args.start === undefined ? undefined : readJson<Snapshot>(args.start);
+    const ref = runScriptCpu(script, readJson(script.model), { batch: args.batch, before: start === undefined ? undefined : (ex) => resumeSnapshot(ex, start) });
     process.stdout.write(formatRecords(ref.record()));
     if (args.save) writeText(args.save, formatSnapshot(takeSnapshot(ref, script.run)));
     return 0;

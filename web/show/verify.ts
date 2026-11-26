@@ -476,7 +476,16 @@ async function runCase(api: ShowApi, c: ShowCase, timeoutMs: number): Promise<st
     }
     click("gpu-view-cpu");
     if (api.session() !== before) problems.push("GPU 单步之后切回 CPU 现场不是原来的会话");
-    extra += `；GPU 单步 ${c.snapshot!.gpuSteps.length} 次，写回的快照都与 CPU 后端逐字节相同`;
+    // GPU 单步等待期间文本框被改动：不写回，保留改动
+    const box = el<HTMLTextAreaElement>("snapshot-json");
+    box.value = c.snapshot!.text;
+    click("snapshot-gpu-step");
+    const edited = `${c.snapshot!.text} `;
+    box.value = edited;
+    await until("等待期间改动文本框的 GPU 单步完成", () => !el<HTMLButtonElement>("snapshot-gpu-step").disabled && (api.session() !== before || text("snapshot-error") !== ""), timeoutMs);
+    if (box.value !== edited) problems.push("GPU 单步覆盖了等待期间对文本框的改动");
+    click("gpu-view-cpu");
+    extra += `；GPU 单步 ${c.snapshot!.gpuSteps.length} 次，写回的快照都与 CPU 后端逐字节相同；等待期间改动的文本不被写回覆盖`;
   }
   if (c.kind === "canvas") {
     await api.renderer("auto");

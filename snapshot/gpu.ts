@@ -7,7 +7,7 @@ import { type Bit, VERSION } from "../src/model.ts";
 import { compareRoundKeys } from "../src/cpu.ts";
 import { F_ALL, H, NONE } from "../src/gpu/compile.ts";
 import type { GpuExecutor, GpuResult } from "../src/gpu/backend.ts";
-import { type Snapshot, requireSnapshot } from "./snapshot.ts";
+import { type Snapshot, requireSnapshot, threadFifo } from "./snapshot.ts";
 
 export interface GpuSnapshotInstance {
   batches: readonly (readonly string[])[];
@@ -37,7 +37,7 @@ export function encodeSnapshot(gpu: GpuExecutor, snap: Snapshot): Uint32Array {
     st[b] = saved.length;
     saved.forEach((p, k) => (st[b + 1 + k] = idx(p)));
   });
-  const fifo = (c.thread !== undefined ? snap.threads[c.thread] : undefined) ?? { events: [], tasks: [] };
+  const fifo = threadFifo(snap, c.thread);
   if (fifo.events.length > l.cap.events) throw new Error("快照中的事件数超过 GPU 事件 FIFO 容量");
   if (fifo.tasks.length > l.cap.tasks) throw new Error("快照中的任务数超过 GPU 任务 FIFO 容量");
   fifo.events.forEach((e, k) => (st[l.s.EV + k] = idx(e.source)));
@@ -87,8 +87,7 @@ export function decodeSnapshot(gpu: GpuExecutor, st: Uint32Array, name = "S1"): 
     if (st[o] === 0) tasks.push({ node: c.paths[st[o + 1]] });
     else tasks.push({ tx: c.jksPaths[st[o + 1]], prereqs: Array.from({ length: st[o + 2] }, (_, j) => c.paths[st[o + 3 + j]]) });
   }
-  const threads: Snapshot["threads"] = {};
-  if (c.thread !== undefined) threads[c.thread] = { events, tasks };
+  const threads: Snapshot["threads"] = c.thread === undefined ? {} : { [c.thread]: { events, tasks } };
   return { snapshot: name, jkm: c.name, version: VERSION, q, trigger_all: triggerAll, rounds, threads };
 }
 
@@ -98,7 +97,9 @@ export function decodeSnapshot(gpu: GpuExecutor, st: Uint32Array, name = "S1"): 
  */
 export async function runWithSnapshots(gpu: GpuExecutor, instances: readonly GpuSnapshotInstance[]): Promise<GpuSnapshotResult[]> {
   const results = await gpu.run(instances.map((inst) => ({
-    batches: inst.start ? [[], ...inst.batches] : inst.batches, start: inst.start && encodeSnapshot(gpu, inst.start), units: inst.units,
+    batches: inst.start === undefined ? inst.batches : [[], ...inst.batches],
+    start: inst.start === undefined ? undefined : encodeSnapshot(gpu, inst.start), // 给出了就检查，null 也不例外
+    units: inst.units,
   })));
   return results.map((r) => ({ ...r, snapshot: r.state && decodeSnapshot(gpu, r.state) }));
 }

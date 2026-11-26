@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "generated_at_utc": "2026-11-19T11:58:27+00:00",
+  "generated_at_utc": "2026-11-22T11:15:23+00:00",
   "semantics": "JKRD7 §4–§7 serial reference (CPU backend): one unit at a time, event-first, path-ordered delivery, JKS integration, transactions with their own FIFOs, nested transactions executed layer by layer, transaction limits; §7.5 batches; §8.1 output list drives the output records; §9.4 run scripts and records; snapshots (snapshot/Snapshot.md)",
   "scope": "single-thread models; CPU backend in TypeScript on Node; GPU backend is checked separately (reports/gpu-run.json)",
   "cases": [
@@ -132,16 +132,16 @@
     {
       "case": "快照（Snapshot.md）",
       "passed": true,
-      "detail": "M_TX 的中间状态与 Snapshot.md 第 2 节一致，从快照继续的记录与不中断运行相同；运行脚本从这份未静止的快照继续时先运行到静止再注入，批执行模式记录相同；随机模型 150 次中途快照（串行与批执行模式各继续一次），不同的有 0 次"
+      "detail": "M_TX 的中间状态与 Snapshot.md 第 2 节一致，从快照继续的记录与不中断运行相同；运行脚本从这份未静止的快照继续时先运行到静止再注入，批执行模式记录相同；随机模型 150 次中途快照（串行与批执行模式各继续一次），不同的有 0 次；thread 名为 constructor、__proto__ 时导出与载入也一并核对"
     }
   ],
   "sha256": {
     "JKRD7.md": "5f06d303c875c2824f919d039c25df04e367d322ce498ce5e7adc114e90fbcb5",
     "assets/ascii-bit-design/digits.jkm.json": "7d75616eecd73587410927cb84fe6e90abeb0db575b76ac748ba26d1d3954ba8",
-    "snapshot/Snapshot.md": "07d03e37dab6ab3d7521683b68ff20476f722b8f764d98c7f90e2e50e84af1a8",
-    "snapshot/cpu.ts": "0f3601a5184e6d9a216aee5ff4c6e15dc39405b4ecb91e998a125f3bde9004fc",
-    "snapshot/gpu.ts": "35ccec3e7dc1f48432f15321c44399c2c18c3f2cee1285ce8e14d35066177664",
-    "snapshot/snapshot.ts": "7424c63f8cc80973df9a672fb23a98347fbf51d00fc5df5c167b50e9fef7c342",
+    "snapshot/Snapshot.md": "11549de554c14a24b6163e8234fac475607984e9a20fa81df7d2fc308c2d8bf0",
+    "snapshot/cpu.ts": "f783576b0cb4ac6138afcf55a9e9ea8bb6fe55018b7839153a973a0281817e88",
+    "snapshot/gpu.ts": "4ea5c50d2d89c6dd6eae49454f786436a5bf6a15df6f8bde489d5e061ee9de14",
+    "snapshot/snapshot.ts": "0b7f0127703d4b1fc1b7751dddec39cf9817794885f8795ea8774023ba0123ff",
     "src/cpu.ts": "ff4232d8923a40e9ded1f5f2f58079751a972172f3754c1f8fd004d811abc7e7",
     "src/doc.ts": "b35ec3bc87314457157bca33c296c1bebbe0d19c6ea3f46d6557bd30621dfc31",
     "src/executor.ts": "1bd746df062dfc8ecf1bdfe48e6f6916d842547be5a6d25ed37d197ea40b7eb0",
@@ -150,10 +150,10 @@
     "src/gpu/kernel.ts": "32950ec60f22e6b1d588a302188e31585f7be1f0b5a20a7cc90cc9a8a10c2d7a",
     "src/model.ts": "277319631bb97e646322a39a3bbc14a995d0623b61f6923bb79d321cd8127178",
     "src/record.ts": "b17ad5fc466117eda41def3a9afcd47014d217e21c11b5326190e37184e6ba5c",
-    "src/testing/cases.ts": "6c3dae3a1f161de6ad98382ec8d682c79230041d6bf13fd5aa78bf1b880ada41",
-    "src/testing/fixtures.ts": "7fe9e805b2ec0fd61aa7bf1051720b741cf82d485b8f03620a1597e3c5f13927",
+    "src/testing/cases.ts": "7960ac9d61d5b09a590a27542d95f128c3509c35081c9fc42227902b25c98c25",
+    "src/testing/fixtures.ts": "3c89f536d7d58ebcbddc03f89728403bcf09da6da1f3fde96743b64474817c6b",
     "src/testing/random.ts": "690b7384041ec9d52a2feb99bb8c988f36a2363abbe85d1ed6a00f9308b73fa4",
     "src/testing/static.ts": "89dfd573104166dd457cfed11a14ea60151f87b1a7d160f74c5af707cefb8a1d",
-    "tools/reference.ts": "a99e045d0fe4965affe5fe00e2bc5139bbd9262d58da03e7a27d48a47bdac05b"
+    "tools/reference.ts": "de62d64374f6e05ccbe1c7957d5289e80d01d645404ef4fe2c9bfd58bdfe3cd5"
   }
 }

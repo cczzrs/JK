@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "generated_at_utc": "2026-11-19T11:58:26+00:00",
+  "generated_at_utc": "2026-11-22T11:15:23+00:00",
   "scope": "JKRD7 §2/§3/§5/§6.4/§8 static rules, bit spelling in the JSON source text, snapshot checks (snapshot/Snapshot.md), document JSON, model asset, fixtures, display-page examples, links and index; no execution (see reports/reference-run.json and reports/gpu-run.json)",
   "checks": [
     {
@@ -581,13 +581,13 @@
     "docs/jkrd7-proposal-2026-11-05.md": "050f4b365a837e3b23f0167bbf6997e98601ce760bc98689128b5f8f3491e269",
     "docs/jkrd7-proposal-2026-11-06.md": "9fcbd3027b60425e3a803a49803c66b24986f6036073a7786c23a1ac175d4e03",
     "docs/modules/factory-pending.md": "e8139c930aa319f881d2ffcdeafeac86492a8ecfce65cda7fa020ba346718dc3",
-    "docs/web-show.md": "a7cc27e98289f723965860bc9a20957dcd3763a438618f55a54ec0b918ec8fff",
+    "docs/web-show.md": "99769a7f181ccedb827ca25023cfc92bac52239098436c5287de0f07381f998c",
     "jk.config.json": "79172e7bab2cf044e89a434dbcb196208f2e404edee4b1627beed64377f470fa",
-    "snapshot/Snapshot.md": "07d03e37dab6ab3d7521683b68ff20476f722b8f764d98c7f90e2e50e84af1a8",
-    "snapshot/snapshot.ts": "7424c63f8cc80973df9a672fb23a98347fbf51d00fc5df5c167b50e9fef7c342",
+    "snapshot/Snapshot.md": "11549de554c14a24b6163e8234fac475607984e9a20fa81df7d2fc308c2d8bf0",
+    "snapshot/snapshot.ts": "0b7f0127703d4b1fc1b7751dddec39cf9817794885f8795ea8774023ba0123ff",
     "src/doc.ts": "b35ec3bc87314457157bca33c296c1bebbe0d19c6ea3f46d6557bd30621dfc31",
     "src/model.ts": "277319631bb97e646322a39a3bbc14a995d0623b61f6923bb79d321cd8127178",
-    "src/testing/fixtures.ts": "7fe9e805b2ec0fd61aa7bf1051720b741cf82d485b8f03620a1597e3c5f13927",
+    "src/testing/fixtures.ts": "3c89f536d7d58ebcbddc03f89728403bcf09da6da1f3fde96743b64474817c6b",
     "src/testing/static.ts": "89dfd573104166dd457cfed11a14ea60151f87b1a7d160f74c5af707cefb8a1d",
     "tools/validate.ts": "36446b90260b5106e3fc3484bf5695000cf5d8b6bb459b2450e89745e28eaf48",
     "ultra.md": "6a283b7a75b076b273f87bc81543034f8dad9a01e4a7ca3f9f0aa65ed76d92c9",

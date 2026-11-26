@@ -28,7 +28,7 @@ async function main(): Promise<number> {
     script = readJson<RunScript>(args.script);
     job = {
       mode: "script", script, model: readJson(script.model),
-      start: args.start ? readJson<Snapshot>(args.start) : undefined,
+      start: args.start === undefined ? undefined : readJson<Snapshot>(args.start),
     };
   } else {
     job = { mode: "check", count: args.count === undefined ? undefined : Number(args.count) };

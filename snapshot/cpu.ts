@@ -4,7 +4,7 @@
 
 import { type Bit, VERSION, sortPaths } from "../src/model.ts";
 import { type CpuExecutor, Fifo, type TaskItem } from "../src/cpu.ts";
-import { type Snapshot, type SnapshotTask, requireSnapshot } from "./snapshot.ts";
+import { type Snapshot, type SnapshotTask, requireSnapshot, threadFifo } from "./snapshot.ts";
 
 /** 导出执行器当前的运行现场。 */
 export function takeSnapshot(ex: CpuExecutor, name = "S1"): Snapshot {
@@ -13,10 +13,8 @@ export function takeSnapshot(ex: CpuExecutor, name = "S1"): Snapshot {
   const q: Record<string, Bit> = {};
   for (const p of sortPaths(ex.q.keys())) q[p] = ex.q.get(p)!;
   const { trigger_all, rounds } = ex.arrivals();
-  const threads: Snapshot["threads"] = {};
-  if (ex.thread !== undefined) {
-    threads[ex.thread] = { events: ex.events.toArray().map((source) => ({ source })), tasks: ex.tasks.toArray().map(task) };
-  }
+  const threads: Snapshot["threads"] = ex.thread === undefined ? {}
+    : { [ex.thread]: { events: ex.events.toArray().map((source) => ({ source })), tasks: ex.tasks.toArray().map(task) } };
   return { snapshot: name, jkm: ex.m.name, version: VERSION, q, trigger_all, rounds, threads };
 }
 
@@ -33,7 +31,7 @@ export function loadSnapshot(ex: CpuExecutor, snap: Snapshot): void {
     const saved = snap.rounds[g]?.[kind as "all" | "transaction"] ?? [];
     record.splice(0, record.length, ...saved);
   }
-  const fifo = (ex.thread !== undefined ? snap.threads[ex.thread] : undefined) ?? { events: [], tasks: [] };
+  const fifo = threadFifo(snap, ex.thread);
   ex.events = new Fifo();
   for (const e of fifo.events) ex.events.push(e.source);
   ex.tasks = new Fifo();

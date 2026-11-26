@@ -94,6 +94,11 @@ export function checkSnapshot(snap: unknown, model: Model): string[] {
   return errors;
 }
 
+/** 一个 thread 的两个 FIFO；快照没有列出时为空。thread 名可以是任意非空字符串，所以只取自有属性（不取 constructor、__proto__）。 */
+export function threadFifo(snap: Snapshot, thread: string | undefined): Snapshot["threads"][string] {
+  return thread !== undefined && Object.hasOwn(snap.threads, thread) ? snap.threads[thread] : { events: [], tasks: [] };
+}
+
 /** 检查不通过时抛出异常。 */
 export function requireSnapshot(snap: Snapshot, model: Model): void {
   const problems = checkSnapshot(snap, model);

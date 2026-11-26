@@ -714,14 +714,15 @@ action("snapshot-gpu", async () => {
   showGpu();
 }, "snapshot-error");
 // GPU 单步：GPU 后端从文本框中的快照执行一个处理单元（Snapshot.md C5），与 CPU 后端执行同一个单元对拍；
-// 相同时把 GPU 停下处的快照写回文本框（名称不变），再点一次就接着执行下一个单元。
+// 相同时把 GPU 停下处的快照写回文本框（名称不变），再点一次就接着执行下一个单元；等待期间文本框被改动时不写回。
 action("snapshot-gpu-step", async () => {
+  const source = area("snapshot-json").value;
   const snapshot = checkedSnapshot();
   if (Object.values(snapshot.threads).every((t) => !t.events.length && !t.tasks.length)) throw new Error("快照已静止，没有可执行的处理单元");
   const script: RunScript = { run: snapshot.snapshot, model: input("model-path").value.trim(), batches: [] };
   const result = await gpuExecute("snapshot-gpu-step", "snapshot-gpu-result", script, 1, snapshot, 1);
   const next = result.results[0].snapshot;
-  if (result.same && next) area("snapshot-json").value = formatSnapshot({ ...next, snapshot: snapshot.snapshot });
+  if (result.same && next && area("snapshot-json").value === source) area("snapshot-json").value = formatSnapshot({ ...next, snapshot: snapshot.snapshot });
   input("gpu-view-instance").value = "1";
   selectTab("gpu-view", "gpu");
   showGpu();

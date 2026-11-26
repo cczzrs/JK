@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "generated_at_utc": "2026-11-19T12:54:26+00:00",
+  "generated_at_utc": "2026-11-22T11:15:29+00:00",
   "semantics": "GPU backend (WebGPU, one invocation per instance, serial micro-steps of JKRD7 §7) compared byte for byte with the CPU backend in the same page: records, end-of-run snapshots, snapshot resume, capacity errors",
   "scope": "single-thread models; this machine's Chrome and GPU only; throughput figures are indicative, not a benchmark",
   "adapter": {
@@ -39,7 +39,7 @@
     {
       "case": "GPU：从快照继续",
       "passed": true,
-      "detail": "Snapshot.md 的 M_TX 快照与随机模型 150 次中途快照（其中 45 次带未处理的事件或任务）载入 GPU 后继续运行，与 CPU 不同的有 0 个"
+      "detail": "Snapshot.md 的 M_TX 快照与随机模型 150 次中途快照（其中 45 次带未处理的事件或任务）载入 GPU 后继续运行，与 CPU 不同的有 0 个；thread 名为 constructor、__proto__ 时不符的有 0 个；起始快照为 null、false、0、空串时被接受的有 0 个"
     },
     {
       "case": "GPU：按处理单元停下",
@@ -54,10 +54,10 @@
   ],
   "throughput": {
     "instances": 16384,
-    "gpuMs": 369.7999999523163,
-    "kernelMs": 72.09999990463257,
-    "decodeMs": 258.09999990463257,
-    "cpuMs": 2669.2999999523163,
+    "gpuMs": 129.60000014305115,
+    "kernelMs": 32.90000009536743,
+    "decodeMs": 72.09999990463257,
+    "cpuMs": 1065.8000001907349,
     "dispatches": 1,
     "same": true,
     "bytesPerInstance": 5612
@@ -65,9 +65,9 @@
   "sha256": {
     "JKRD7.md": "5f06d303c875c2824f919d039c25df04e367d322ce498ce5e7adc114e90fbcb5",
     "assets/ascii-bit-design/digits.jkm.json": "7d75616eecd73587410927cb84fe6e90abeb0db575b76ac748ba26d1d3954ba8",
-    "snapshot/cpu.ts": "0f3601a5184e6d9a216aee5ff4c6e15dc39405b4ecb91e998a125f3bde9004fc",
-    "snapshot/gpu.ts": "35ccec3e7dc1f48432f15321c44399c2c18c3f2cee1285ce8e14d35066177664",
-    "snapshot/snapshot.ts": "7424c63f8cc80973df9a672fb23a98347fbf51d00fc5df5c167b50e9fef7c342",
+    "snapshot/cpu.ts": "f783576b0cb4ac6138afcf55a9e9ea8bb6fe55018b7839153a973a0281817e88",
+    "snapshot/gpu.ts": "4ea5c50d2d89c6dd6eae49454f786436a5bf6a15df6f8bde489d5e061ee9de14",
+    "snapshot/snapshot.ts": "0b7f0127703d4b1fc1b7751dddec39cf9817794885f8795ea8774023ba0123ff",
     "src/cpu.ts": "ff4232d8923a40e9ded1f5f2f58079751a972172f3754c1f8fd004d811abc7e7",
     "src/doc.ts": "b35ec3bc87314457157bca33c296c1bebbe0d19c6ea3f46d6557bd30621dfc31",
     "src/executor.ts": "1bd746df062dfc8ecf1bdfe48e6f6916d842547be5a6d25ed37d197ea40b7eb0",
@@ -76,12 +76,12 @@
     "src/gpu/kernel.ts": "32950ec60f22e6b1d588a302188e31585f7be1f0b5a20a7cc90cc9a8a10c2d7a",
     "src/model.ts": "277319631bb97e646322a39a3bbc14a995d0623b61f6923bb79d321cd8127178",
     "src/record.ts": "b17ad5fc466117eda41def3a9afcd47014d217e21c11b5326190e37184e6ba5c",
-    "src/testing/cases.ts": "6c3dae3a1f161de6ad98382ec8d682c79230041d6bf13fd5aa78bf1b880ada41",
-    "src/testing/fixtures.ts": "7fe9e805b2ec0fd61aa7bf1051720b741cf82d485b8f03620a1597e3c5f13927",
-    "src/testing/gpu-cases.ts": "9c32021a338a8f9a5cf4564ae16dc47e2966b2b7d72dfdedcb28fa074599c5ee",
+    "src/testing/cases.ts": "7960ac9d61d5b09a590a27542d95f128c3509c35081c9fc42227902b25c98c25",
+    "src/testing/fixtures.ts": "3c89f536d7d58ebcbddc03f89728403bcf09da6da1f3fde96743b64474817c6b",
+    "src/testing/gpu-cases.ts": "07778a91407500b12928328a837c6720dd1c9bf9eadcd38b1c318eef36a5107a",
     "src/testing/random.ts": "690b7384041ec9d52a2feb99bb8c988f36a2363abbe85d1ed6a00f9308b73fa4",
     "src/testing/static.ts": "89dfd573104166dd457cfed11a14ea60151f87b1a7d160f74c5af707cefb8a1d",
-    "tools/gpu.ts": "83b9f4b3ac3309805558d8657da7fbc69ddc0da3158233af29b3d14f533e526e",
+    "tools/gpu.ts": "c58e8bae5635c8c26f48deb71edd3cfabab2b4ffcfa2fd1c173f75c1c7fe28e1",
     "web/gpu.ts": "21fb98c83621fb692b4e3f2a540718b5be0f77baba4104e864722c34522bdcc6"
   }
 }

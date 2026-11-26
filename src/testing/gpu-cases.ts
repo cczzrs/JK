@@ -14,7 +14,7 @@ import { bitsToInt, formatRecords } from "../record.ts";
 import { GpuExecutor, type GpuInstance, type GpuOptions } from "../gpu/backend.ts";
 import { type CaseContext, type CaseResult, DOC_RUNS } from "./cases.ts";
 import {
-  ASCII_DONE, asciiBatches, clone, exitLoopModel, inlineModel, nestOrderModel, randomBatches, randomModel, runBatches,
+  ASCII_DONE, PROTOTYPE_THREADS, asciiBatches, clone, exitLoopModel, inlineModel, nestOrderModel, randomBatches, randomModel, renameThread, runBatches,
 } from "./fixtures.ts";
 import { Random } from "./random.ts";
 
@@ -130,8 +130,40 @@ export async function runGpuCases(ctx: CaseContext, device: GPUDevice, log: (lin
       if (thread && (thread.events.length || thread.tasks.length)) pending++;
       bad += (await compare(device, data, [{ start: snap, batches: batches.slice(1) }])).bad;
     }
-    check("GPU：从快照继续", bad === 0,
-      `Snapshot.md 的 M_TX 快照与随机模型 150 次中途快照（其中 ${pending} 次带未处理的事件或任务）载入 GPU 后继续运行，与 CPU 不同的有 ${bad} 个`);
+    // thread 名与 Object 原型上的属性同名：GPU 导出不丢 FIFO，threads 写 {} 时载入为空 FIFO
+    let badThreads = 0;
+    for (const name of PROTOTYPE_THREADS) {
+      const data = renameThread(tx, name);
+      const cpu = new CpuExecutor(new Model(data, "cpu"));
+      cpu.inject("G1.Q10");
+      cpu.step();
+      const gpu = await GpuExecutor.create(device, new Model(data, "gpu"));
+      try {
+        const [saved] = await runWithSnapshots(gpu, [{ batches: [["G1.Q10"]], units: 1 }]);
+        const [empty] = await runWithSnapshots(gpu, [{ batches: [], start: { ...saved.snapshot!, threads: {} } }]);
+        if (!Object.hasOwn(saved.snapshot!.threads, name) || formatSnapshot(saved.snapshot) !== formatSnapshot(takeSnapshot(cpu))
+          || empty.error || empty.records.length) badThreads++;
+      } catch {
+        badThreads++;
+      } finally {
+        gpu.destroy();
+      }
+    }
+    // 给出的起始快照是 null、false、0 或空串时同样要检查并拒绝，不能当作没有给出
+    const gpu = await GpuExecutor.create(device, new Model(tx, "gpu"));
+    let accepted = 0;
+    for (const start of [null, false, 0, ""]) {
+      try {
+        await runWithSnapshots(gpu, [{ batches: [], start: start as unknown as Snapshot }]);
+        accepted++;
+      } catch (e) {
+        if (!String(e).includes("快照不合法")) throw e;
+      }
+    }
+    gpu.destroy();
+    check("GPU：从快照继续", bad === 0 && badThreads === 0 && accepted === 0,
+      `Snapshot.md 的 M_TX 快照与随机模型 150 次中途快照（其中 ${pending} 次带未处理的事件或任务）载入 GPU 后继续运行，与 CPU 不同的有 ${bad} 个；`
+      + `thread 名为 ${PROTOTYPE_THREADS.join("、")} 时不符的有 ${badThreads} 个；起始快照为 null、false、0、空串时被接受的有 ${accepted} 个`);
   }
 
   // 按处理单元停下（snapshot/Snapshot.md C5）：GPU 执行 k 个处理单元后停下，状态区的快照与 CPU 执行同样 k 个单元后的快照相同

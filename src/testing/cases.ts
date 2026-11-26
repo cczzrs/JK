@@ -9,8 +9,8 @@ import { formatRecords } from "../record.ts";
 import { runScriptCpu } from "../executor.ts";
 import { Random } from "./random.ts";
 import {
-  asciiBatches, asciiCodes, clone, deepEqual, exitLoopModel, inlineModel, inputs, jkm, jks, nestOrderModel,
-  randomBatches, randomModel, run, runBatches, shuffled, syncInput,
+  PROTOTYPE_THREADS, asciiBatches, asciiCodes, clone, deepEqual, exitLoopModel, inlineModel, inputs, jkm, jks, nestOrderModel,
+  randomBatches, randomModel, renameThread, run, runBatches, shuffled, syncInput,
 } from "./fixtures.ts";
 
 export interface CaseResult {
@@ -380,6 +380,21 @@ export function runCases(ctx: CaseContext): CaseResult[] {
       ok &&= formatRecords(again.record()) === tail && !("inject" in again.record()[0]);
     }
 
+    // thread 名与 Object 原型上的属性同名：导出不丢 FIFO；threads 写 {} 时载入为空 FIFO
+    for (const name of PROTOTYPE_THREADS) {
+      const named = new Model(renameThread(data, name), name);
+      const from = new CpuExecutor(named);
+      from.inject("G1.Q10");
+      const saved = JSON.parse(JSON.stringify(takeSnapshot(from))) as Snapshot;
+      ok &&= Object.hasOwn(saved.threads, name) && saved.threads[name].events.length === 1;
+      if (!ok) break;
+      const full = new CpuExecutor(named);
+      loadSnapshot(full, saved);
+      const empty = new CpuExecutor(named);
+      loadSnapshot(empty, { ...saved, threads: {} });
+      ok &&= full.events.length === 1 && empty.events.length === 0 && empty.tasks.length === 0;
+    }
+
     const rng = new Random(9);
     let bad = 0;
     for (let i = 0; i < 150; i++) {
@@ -406,7 +421,8 @@ export function runCases(ctx: CaseContext): CaseResult[] {
     }
     check("快照（Snapshot.md）", ok && bad === 0,
       `M_TX 的中间状态与 Snapshot.md 第 2 节一致，从快照继续的记录与不中断运行相同；运行脚本从这份未静止的快照继续时先运行到静止再注入，`
-      + `批执行模式记录相同；随机模型 150 次中途快照（串行与批执行模式各继续一次），不同的有 ${bad} 次`);
+      + `批执行模式记录相同；随机模型 150 次中途快照（串行与批执行模式各继续一次），不同的有 ${bad} 次；`
+      + `thread 名为 ${PROTOTYPE_THREADS.join("、")} 时导出与载入也一并核对`);
   }
 
   return results;
