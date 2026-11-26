@@ -21,3 +21,14 @@
 # 待处理问题列表 的回答要求
 - 每次询问待处理问题列表时，所有列表的问题都需要你来推理给出方案，每个问题都需要给出 2-5 个可执行的解决方案，最推荐的方案放在第一位，批准后执行推荐方案。只需待我选择或批准方案即可。问题列表按模块划分展示，最后列出延后处理的模块内容。
 - 所有问题和方案都要详细解释说明并举例，其中所有代称也都要是结构式：JKS.thread、JKS.thread.FIFO、JKS 的 thread。
+
+## 0-0.cc 门户发布通知
+
+用户要求生产发布后将成功时间同步到 0-0.cc。JKRD7 使用项目键 `jkrd7`。
+使用 Sites 发布后，确认部署状态返回 `type=publish` 且 `status=succeeded`，将该原始部署结果 JSON 通过 stdin 交给下列脚本，再结束本次发布。将 `PROJECT_KEY` 替换为项目键。脚本会重试临时失败。重复通知安全。报告最终通知状态。
+
+```sh
+node --env-file="/Users/cong/Desktop/VSCode/CODEX/0-0.cc/portal/.env.portal-release" "/Users/cong/Desktop/VSCode/CODEX/0-0.cc/portal/scripts/notify-project-release.mjs" PROJECT_KEY < successful-deployment.json
+```
+
+发布通知密钥由门户的本机配置提供。保持密钥在环境中，避免读取到聊天、命令输出或 Git。仅向门户发送脚本选取的发布状态字段。
