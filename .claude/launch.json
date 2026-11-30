@@ -2,10 +2,16 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "show",
-      "runtimeExecutable": "/Users/cong/.local/share/fnm/node-versions/v26.13.0/installation/bin/node",
-      "runtimeArgs": ["tools/serve.ts", "--port", "8318"],
-      "port": 8318
+      "name": "fpga-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8330",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 8330
     }
   ]
 }

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JKRD8 FPGA 实例</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- 数据都来自仓库 fpga/<实例>/ 下的 layout.json（extract.py 生成）与 page.json（实例说明）；本页只负责展示（JKRD8 第 14 节） -->
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><b>JKRD8</b><span>FPGA 实例</span></div>
+    <nav class="inst" id="inst" aria-label="实例"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1 id="title">正在读取…</h1>
+    <p class="lede" id="lede"></p>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="内容">
+    <button type="button" role="tab" data-tab="layout">芯片布局</button>
+    <button type="button" role="tab" data-tab="lookup">查表</button>
+    <button type="button" role="tab" data-tab="parts">五个部分</button>
+    <button type="button" role="tab" data-tab="tests">测试</button>
+    <button type="button" role="tab" data-tab="res">资源</button>
+    <button type="button" role="tab" data-tab="opt">布局布线比较</button>
+    <button type="button" role="tab" data-tab="data">数据</button>
+  </nav>
+
+  <section class="panel" data-panel="layout">
+    <div class="stage">
+      <div class="view" id="view">
+        <canvas id="cv" aria-label="ECP5 25F 布局布线结果 3D 图"></canvas>
+        <div class="labels" id="labels"></div>
+        <div class="loading" id="loading">正在读取布局布线数据…</div>
+        <div class="tools">
+          <button type="button" id="v-used">已用区域</button>
+          <button type="button" id="v-chip">整片</button>
+          <button type="button" id="v-bottom">封装底面</button>
+          <button type="button" id="t-routes" aria-pressed="true">金属走线</button>
+          <button type="button" id="t-color" aria-pressed="false">按部分着色</button>
+          <button type="button" id="t-front" aria-pressed="true">前置占位</button>
+        </div>
+        <div class="hint">拖动旋转 · 滚轮或双指缩放 · 右键拖动平移</div>
+      </div>
+      <aside>
+        <div class="card detail" id="detail"><h2>明细</h2><p>点一个标签看这个部分的真实用量与位置。</p></div>
+        <div class="card" id="pfu"><h2>PFU 详情</h2><p class="status">点 3D 图里某个 PFU 内的单元，或“五个部分”中分布图的格，看它 4 个切片的全部单元。</p></div>
+        <div class="card" id="layers"><h2>金属走线层</h2></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="lookup">
+    <div class="card">
+      <h2>按 rom 表查询</h2>
+      <p class="status" id="lk-hint"></p>
+      <div class="lk-row">
+        <input id="lk-in" type="text" autocomplete="off" spellcheck="false" aria-label="查询输入">
+        <button type="button" class="btn" id="lk-ex">示例</button>
+        <button type="button" class="btn" id="lk-clear">清空</button>
+      </div>
+      <p class="status" id="lk-sum"></p>
+      <div class="frames" id="lk-out"></div>
+      <p class="status">每次请求注入一个入口；串行帧按 sdo 的发送顺序画出：蓝色是 data 位（高位在前），绿色是 done。表是 gen_rom_v.py 从模型推出的，与 iverilog 仿真逐帧比对一致；本页只查表，不求值。</p>
+    </div>
+    <div class="card">
+      <div class="jsonhead"><h2>完整 rom 表</h2><input id="tb-f" type="search" placeholder="筛选入口、字符或十六进制" aria-label="筛选 rom 表"></div>
+      <div class="tablewrap tall"><table class="romt"><thead id="tb-h"></thead><tbody id="tb-b"></tbody></table></div>
+      <p class="status" id="tb-n"></p>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="parts">
+    <p class="status" id="parts-intro"></p>
+    <div class="partgrid" id="parts"></div>
+  </section>
+
+  <section class="panel" data-panel="tests">
+    <div class="card">
+      <h2 id="tests-h">测试结果</h2>
+      <p class="status" id="testintro"></p>
+      <div class="tablewrap"><table style="min-width:560px"><thead><tr><th>测试</th><th>结果</th><th>说明</th></tr></thead><tbody id="testrows"></tbody></table></div>
+      <div class="maplegend" id="sample-legend"></div>
+      <div class="tablewrap"><div class="tablesample" id="tablesample"></div></div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="res">
+    <div class="res-grid">
+      <div class="card" id="totals"><h2>整片用量（nextpnr）</h2></div>
+      <div class="card">
+        <h2>分项资源（综合 ＋ 布局布线）</h2>
+        <div class="tablewrap">
+          <table>
+            <thead id="rows-h"></thead>
+            <tbody id="rows"></tbody>
+            <tfoot id="foot"></tfoot>
+          </table>
+        </div>
+        <ul class="notes" id="notes"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="opt">
+    <div class="card" id="opt">
+      <h2>布局布线比较</h2>
+      <p class="status" id="optchosen"></p>
+      <div class="tablewrap"><table style="min-width:720px"><thead id="opthead"></thead><tbody id="optrows"></tbody></table></div>
+      <ul class="notes" id="optnotes"></ul>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="data">
+    <div class="card">
+      <div class="jsonhead">
+        <h2>JSON 数据</h2>
+        <div><span class="status" id="copied" aria-live="polite"></span> <button type="button" class="btn" id="btn-copy">复制完整 JSON</button></div>
+      </div>
+      <p class="status" id="json-note"></p>
+      <pre id="json" tabindex="0">读取中…</pre>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

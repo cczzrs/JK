@@ -1,0 +1,22 @@
+# Icepi Zero v1.4 引脚，焊球取自官方仓库 gateware/v1.4/icepi-zero-v1_4.lpf（cheyao/icepi-zero）
+# 优化后：除 clk（M1，官方固定）外，四个端口都选紧挨 EBR 所在第 25 行的 GPIO（第 23、26 行），见 opt.json
+SYSCONFIG CONFIG_IOVOLTAGE=3.3 COMPRESS_CONFIG=ON MCCLK_FREQ=62 MASTER_SPI_PORT=ENABLE SLAVE_SPI_PORT=DISABLE SLAVE_PARALLEL_PORT=DISABLE;
+
+LOCATE COMP "clk" SITE "M1";
+IOBUF  PORT "clk" IO_TYPE=LVCMOS33 PULLMODE=NONE;
+FREQUENCY PORT "clk" 50 MHZ;
+
+# gpio[10]：clk_in（前置 JKM 的时钟），X0/Y26
+LOCATE COMP "clk_in" SITE "L2";
+IOBUF  PORT "clk_in" IO_TYPE=LVCMOS33 PULLMODE=DOWN;
+FREQUENCY PORT "clk_in" 50 MHZ;
+
+# gpio[24]：step（前置占位的请求开关），X0/Y26
+LOCATE COMP "step" SITE "L1";
+IOBUF  PORT "step" IO_TYPE=LVCMOS33 PULLMODE=DOWN;
+
+# gpio[9]：clk_out，X0/Y23；gpio[25]：sdo，X0/Y23
+LOCATE COMP "clk_out" SITE "J1";
+IOBUF  PORT "clk_out" IO_TYPE=LVCMOS33;
+LOCATE COMP "sdo" SITE "J2";
+IOBUF  PORT "sdo" IO_TYPE=LVCMOS33;
