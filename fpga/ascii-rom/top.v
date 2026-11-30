@@ -3,43 +3,38 @@
 // 根 JKS G1 写 "type": "rom"，第 k 根通知线对应输入入口 Q(k+1)，表中这一行就是 ASCII 码 k，所以下面 rom_src 的或门就是这张表。
 // 五个部分各是一个 keep_hierarchy 模块，布局布线后可按实例名分组统计与定位：
 //   u_input 输入触发、u_sched 流程调度、u_src 源数据存储、u_fifo FIFO 队列、u_out 输出。
-// u_front 是前置 JKM 的占位：JKRD8 尚未定义 JKM 调用，这里用一个 128 位独热环代替它驱动 128 根通知线，
-// 它的资源单独统计，不算进 rom 设计。
+// u_front 是前置调用（../front_call.v）：JKRD8 尚未定义 JKM 调用，由两个按钮选择调用模式与速度、驱动 128 根通知线，
+// 5 个 LED 按模式闪烁；它的资源单独统计，不算进 rom 设计。
 
-module top (
-    input  wire clk,      // 板载 50 MHz（M1）
-    input  wire clk_in,   // 前置 JKM 的时钟，从 gpio[0] 引入，与 50 MHz 无关
-    input  wire step,     // 占位用：为 1 时前置占位每个 clk_in 上升沿发出一次请求
-    output wire clk_out,  // 串行输出时钟，25 MHz，只在发送时翻转
-    output wire sdo       // 串行数据
+module top #(
+    parameter DEB = 19, parameter LEDW = 23,                                   // 前置调用的消抖与 LED 步长（仿真时改小）
+    parameter [29:0] P1 = 30'd50000000, parameter [29:0] P10 = 30'd500000000,  // 暂停 1 秒、10 秒
+    parameter BP = 1                                                           // 0 只用于仿真测试缓冲满报错
+) (
+    input  wire       clk,      // 板载 50 MHz（M1）
+    input  wire [1:0] button,   // button[0]（C4）切换调用模式，button[1]（C5）切换速度；按下为 0
+    output wire [4:0] led,      // 5 个 LED，按调用模式闪烁
+    output wire       clk_out,  // 串行输出时钟，25 MHz，只在发送时翻转
+    output wire       sdo       // 串行数据
 );
+    wire clk_in = clk;          // 没有外部引脚输入：前置调用与模型都在板载 50 MHz 下运行（FPGA.md 本文 3.7）
     wire         rst_in, rst_out;
     wire [127:0] lines;
-    wire         v, multi, ok, full_w, empty_r, pop, err_r, cause_r;
+    wire         v, multi, ok, full_w, afull_w, empty_r, pop, err_r, cause_r;
     wire [6:0]   qn, rdata;
 
-    front_stub    u_front (.clk(clk_in), .step(step), .lines(lines));
+    front_call #(.N(128), .W(7), .DEB(DEB), .LEDW(LEDW), .P1(P1), .P10(P10), .BP(BP)) u_front (.clk(clk_in), .rst(rst_in),
+                           .btn_mode_n(button[0]), .btn_speed_n(button[1]), .afull(afull_w), .fdone(pop), .lines(lines), .led(led), .mode(), .speed());
     input_trigger u_input (.lines(lines), .v(v), .multi(multi));
     sched         u_sched (.clk_in(clk_in), .clk(clk), .v(v), .multi(multi), .full_w(full_w),
                            .rst_in(rst_in), .rst_out(rst_out), .ok(ok), .err_r(err_r), .cause_r(cause_r));
     rom_src       u_src   (.clk(clk_in), .rst(rst_in), .lines(lines), .ok(ok), .qn(qn));
-    afifo         u_fifo  (.wclk(clk_in), .wrst(rst_in), .we(ok), .wdata(qn), .full(full_w),
+    afifo         u_fifo  (.wclk(clk_in), .wrst(rst_in), .we(ok), .wdata(qn), .full(full_w), .afull(afull_w),
                            .rclk(clk), .rrst(rst_out), .re(pop), .rdata(rdata), .empty(empty_r));
     out_tx        u_out   (.clk(clk), .rst(rst_out), .empty(empty_r), .rdata(rdata), .pop(pop),
                            .err(err_r), .cause(cause_r), .clk_out(clk_out), .sdo(sdo));
 endmodule
 
-// 前置 JKM 占位：128 位独热环，step 为 1 时每拍前进一位并在这一拍给出一根为 1 的通知线
-(* keep_hierarchy *)
-module front_stub (input wire clk, input wire step, output wire [127:0] lines);
-    reg         s1 = 1'b0;
-    reg [127:0] ring = 128'd1;
-    always @(posedge clk) begin
-        s1 <= step;
-        if (s1) ring <= {ring[126:0], ring[127]};
-    end
-    assign lines = s1 ? ring : 128'd0;
-endmodule
 
 // 输入触发：v = 有请求；multi = 两根以上为 1（§11.3）。按二叉堆下标建树，A 为“有 1”，M 为“两个以上”
 (* keep_hierarchy *)
@@ -111,7 +106,7 @@ endmodule
 // FIFO 队列：深 1024、宽 7 的异步 FIFO，存储推断为 EBR；两侧 11 位二进制与格雷码指针，两级同步
 (* keep_hierarchy *)
 module afifo #(parameter AW = 10, parameter DW = 7) (
-    input  wire wclk, input wire wrst, input wire we, input wire [DW-1:0] wdata, output wire full,
+    input  wire wclk, input wire wrst, input wire we, input wire [DW-1:0] wdata, output wire full, output reg afull = 1'b0,
     input  wire rclk, input wire rrst, input wire re, output wire [DW-1:0] rdata, output wire empty
 );
     reg [DW-1:0] mem [0:(1<<AW)-1];
@@ -127,6 +122,13 @@ module afifo #(parameter AW = 10, parameter DW = 7) (
     always @(posedge wclk)
         if (wrst) begin rg1 <= 0; rg2 <= 0; end else begin rg1 <= rgray; rg2 <= rg1; end
     assign full = (wgray == {~rg2[AW:AW-1], rg2[AW-2:0]});
+    // 将满：写侧已用项数 ≥ 深度 − 16，打一拍给前置调用作背压（读指针晚到几个周期，只会更保守）
+    wire [AW:0] rb2;                                   // rg2 由格雷码还原成二进制
+    assign rb2[AW] = rg2[AW];
+    genvar b;
+    generate for (b = AW - 1; b >= 0; b = b - 1) begin : g2b assign rb2[b] = rb2[b+1] ^ rg2[b]; end endgenerate
+    wire [AW:0] used = wbin - rb2;
+    always @(posedge wclk) afull <= (used >= (1 << AW) - 16);
 
     wire [AW:0] rbin_n  = rbin + {{AW{1'b0}}, (re & ~empty)};
     wire [AW:0] rgray_n = (rbin_n >> 1) ^ rbin_n;

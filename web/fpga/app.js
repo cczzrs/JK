@@ -1,6 +1,6 @@
 /*
  * JKRD8 FPGA 实例页：读取 fpga/<实例>/layout.json（extract.py 生成）与 page.json（实例说明），
- * 分标签页展示 3D 布局布线、rom 表查询、五个部分、测试、资源、布局布线比较与数据。
+ * 分标签页展示 3D 布局布线、rom 表查询、各部分、测试、资源、布局布线比较与数据。
  * 只做展示（JKRD8 第 14 节）：查表用的是 gen_rom_v.py 推出、已与仿真逐帧比对的表，不在页面里求值。
  */
 (function () {
@@ -76,7 +76,7 @@
     // ---------- 测试行（指标与测试页共用） ----------
     var trs = [];
     (T.model_check || []).forEach(function (l) { if (l !== '全部通过') trs.push(['模型核对', true, l]); });
-    ((T.sim && T.sim.cases) || []).forEach(function (c) { trs.push([c.name, c.ok, c.detail + '；收到 ' + c.frames + ' 帧（期望 ' + c.expected + '）']); });
+    ((T.sim && T.sim.cases) || []).forEach(function (c) { trs.push([c.name, c.ok, c.detail + (c.requests !== undefined ? '；请求 ' + c.requests + ' 次，收到 ' + c.frames + ' 帧（仿真结束时缓冲中可能还有没发完的）' : '；收到 ' + c.frames + ' 帧（期望 ' + c.expected + '）')]); });
     var fm = D.fmax, pu = D.pfu;
     var fmaxOk = Object.keys(fm).every(function (k) { return fm[k].achieved_mhz >= fm[k].constraint_mhz; });
     trs.push(['布局布线', pu.mixed === 0 && fmaxOk,
@@ -90,7 +90,7 @@
       kpi('测试', passed + ' / ' + trs.length, passed === trs.length ? '全部通过' : '有失败项', passed === trs.length ? 'ok' : 'bad') +
       kpi('rom 表', (T.table || []).length + ' 行', '入口 → 最终输出值') +
       fk.map(function (k) { return kpi(k + ' 最高频率', fm[k].achieved_mhz + ' MHz', '约束 ' + fm[k].constraint_mhz + ' MHz', fm[k].achieved_mhz >= fm[k].constraint_mhz ? 'ok' : 'bad'); }).join('') +
-      kpi('rom 逻辑单元', dComb, '触发器 ' + dFF + ' · EBR ' + util.DP16KD.used + '（不含占位）') +
+      kpi('rom 逻辑单元', dComb, '触发器 ' + dFF + ' · EBR ' + util.DP16KD.used + '（不含前置调用）') +
       kpi('PFU 混放', pu.mixed, pu.tiles + ' 个 PFU', pu.mixed === 0 ? 'ok' : 'bad');
 
     // ---------- 测试页 ----------
@@ -173,7 +173,7 @@
     });
     var kv = document.createElement('dl'); kv.className = 'kv';
     kv.innerHTML = fk.map(function (k) { var f = fm[k]; return '<dt>' + k + ' 最高频率</dt><dd>' + f.achieved_mhz + ' MHz <span class="pill">约束 ' + f.constraint_mhz + ' MHz ' + (f.achieved_mhz >= f.constraint_mhz ? '通过' : '未过') + '</span></dd>'; }).join('') +
-      '<dt>rom 设计（不含占位）</dt><dd>' + dComb + ' 逻辑单元 · ' + dFF + ' 触发器 · ' + util.DP16KD.used + ' 块 EBR</dd>';
+      '<dt>rom 设计（不含前置调用）</dt><dd>' + dComb + ' 逻辑单元 · ' + dFF + ' 触发器 · ' + util.DP16KD.used + ' 块 EBR</dd>';
     tot.appendChild(kv);
 
     $('rows-h').innerHTML = '<tr><th>部分</th><th>实例</th><th class="n">LUT4</th><th class="n">CCU2C</th><th class="n">PFUMX／L6MUX</th><th class="n">触发器</th><th class="n">EBR</th><th class="n">占用切片</th><th class="n">线网</th><th>位置范围（X, Y）</th>' + (EST ? '<th class="n">此前估算 LUT4</th>' : '') + '</tr>';
@@ -191,13 +191,13 @@
       rows.appendChild(tr);
     });
     var ds = function (k) { return design.reduce(function (a, b) { return a + (b.synth[k] || 0); }, 0); };
-    $('foot').innerHTML = '<tr><td>rom 设计合计</td><td>不含占位</td><td class="n">' + ds('LUT4') + '</td><td class="n">' + ds('CCU2C') + '</td><td class="n">' + (ds('PFUMX') + ds('L6MUX21')) + '</td><td class="n">' + dFF + '</td><td class="n">' + util.DP16KD.used + '</td><td class="n">' + sum(function (b) { return b.placed.slices; }) + '</td><td class="n">' + sum(function (b) { return b.nets; }) + '</td><td></td>' + (EST ? '<td class="n">' + EST.total + '</td>' : '') + '</tr>';
+    $('foot').innerHTML = '<tr><td>rom 设计合计</td><td>不含前置调用</td><td class="n">' + ds('LUT4') + '</td><td class="n">' + ds('CCU2C') + '</td><td class="n">' + (ds('PFUMX') + ds('L6MUX21')) + '</td><td class="n">' + dFF + '</td><td class="n">' + util.DP16KD.used + '</td><td class="n">' + sum(function (b) { return b.placed.slices; }) + '</td><td class="n">' + sum(function (b) { return b.nets; }) + '</td><td></td>' + (EST ? '<td class="n">' + EST.total + '</td>' : '') + '</tr>';
     li($('notes'), P.notes.map(fill));
 
     // ---------- 布局布线比较 ----------
     if (O && O.top) {
       var w = function (r) { var g = r.regions; return ['u_out', 'u_sched', 'u_fifo', 'u_src', 'u_input', 'u_front'].map(function (n) { return g[n][2] - g[n][0] + 1; }).join(' · '); };
-      $('opthead').innerHTML = '<tr><th>运行</th><th>各带列数（输出·调度·FIFO·源数据·输入·占位）</th><th class="n">外接框（格）</th><th class="n">PFU</th><th class="n">混放</th><th class="n">总跳数</th><th class="n">绕行率</th><th class="n">clk_in MHz</th><th class="n">50 MHz 域 MHz</th></tr>';
+      $('opthead').innerHTML = '<tr><th>运行</th><th>各带列数（输出·调度·FIFO·源数据·输入·前置）</th><th class="n">外接框（格）</th><th class="n">PFU</th><th class="n">混放</th><th class="n">总跳数</th><th class="n">绕行率</th><th class="n">clk_in MHz</th><th class="n">50 MHz 域 MHz</th></tr>';
       $('optrows').innerHTML = O.top.map(function (r) {
         return '<tr' + (r.name === O.chosen ? ' class="on"' : '') + '><td>' + r.name + (r.name === O.chosen ? '（选定）' : '') + '</td><td>' + w(r) + '</td><td class="n">' + r.area + '</td><td class="n">' + r.pfu + '</td><td class="n">' + r.mixed + '</td><td class="n">' + r.hops + '</td><td class="n">' + r.detour + '</td><td class="n">' + r.fmax.clk_in + '</td><td class="n">' + r.fmax.clk50 + '</td></tr>';
       }).join('');
@@ -249,12 +249,12 @@
         (P.parts[b.id] ? '<p>' + P.parts[b.id].text[0] + '</p>' : '');
     }
 
-    // ---------- 五个部分的说明与 PFU 内分布 ----------
+    // ---------- 各部分（五个部分与前置调用）的说明与 PFU 内分布 ----------
     $('parts-intro').textContent = P.parts_intro;
     var pfuOf = {};
     D.pfus.forEach(function (t, ti) { pfuOf[t.x + ',' + t.y] = ti; });
     var partsEl = $('parts');
-    PARTS.forEach(function (id) {
+    PARTS.concat(P.parts.front ? ['front'] : []).forEach(function (id) {
       var b = byId[id], R = D.regions[id], DESC = P.parts[id], tiles = D.pfus.map(function (t, ti) { return [t, ti]; }).filter(function (p) { return D.blocks[p[0].blocks[0]].id === id; });
       var st = { sl: 0, lut: 0, ff: 0, ccu: 0, f5: 0, f6: 0, ins: [0, 0, 0, 0, 0], clkIn: 0, clk50: 0, ce: 0, lsr: 0, fill: [0, 0, 0, 0, 0, 0, 0, 0, 0] };
       tiles.forEach(function (p) {
@@ -589,7 +589,7 @@
     }
     scene.add(balls);
     Object.keys(usedBall).forEach(function (nm) {
-      var b = usedBall[nm], blk = { clk: 'clock', clk_in: 'clock', step: 'front', clk_out: 'out', sdo: 'out' }[b[4]];
+      var b = usedBall[nm], blk = { clk: 'clock', button: 'front', led: 'front', clk_out: 'out', sdo: 'out' }[b[4].split('[')[0]] || 'clock';
       var hl = new THREE.Mesh(new THREE.SphereGeometry(pitch * 0.3, 20, 14), new THREE.MeshStandardMaterial({ color: blockColor[blk], emissive: blockColor[blk], emissiveIntensity: 0.6, roughness: 0.3, metalness: 0.4 }));
       hl.position.copy(ballPos[nm]).setY(-pitch * 0.12); scene.add(hl);
     });

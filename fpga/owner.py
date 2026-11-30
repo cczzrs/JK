@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """单元归属：带模块前缀（u_xxx.）的单元属于该模块；nextpnr 为进位链补的首尾单元（$nextpnr_CCU2C_k$CCU2_COMB0/1）
-没有前缀，沿它们的连线找到链上带前缀的单元，归到同一模块（ascii-rom 只有 FIFO 有进位链，那里直接归 FIFO；
-这里输出模块也有进位链，所以按连线判定）。PRE 是同一判定在 nextpnr --pre-place 脚本里的写法。"""
+没有前缀，沿它们的连线找到链上带前缀的单元，归到同一模块（FIFO、输出与前置调用都有进位链，
+所以按连线判定；两个实例共用）。PRE 是同一判定在 nextpnr --pre-place 脚本里的写法。"""
 
 
 def owners(cells):
     """cells：routed.json 的 modules.top.cells；返回 {单元名: 'u_xxx' 或 None}"""
-    bit_cells = {}
+    bit_cells, const = {}, set()
     for n, c in cells.items():
         for bits in c['connections'].values():
             for b in bits:
                 if isinstance(b, int):
                     bit_cells.setdefault(b, set()).add(n)
+                    if c['type'] in ('VCC', 'GND'):
+                        const.add(b)       # 常量网连着所有模块，不能用来判定
     own, extra = {}, {}
     for n, c in cells.items():
         if n.startswith('u_'):
@@ -20,7 +22,7 @@ def owners(cells):
             base = n.split('$CCU2')[0]
             for bits in c['connections'].values():
                 for b in bits:
-                    if isinstance(b, int):
+                    if isinstance(b, int) and b not in const:
                         for m in bit_cells.get(b, ()):
                             if m.startswith('u_'):
                                 extra[base] = m.split('.')[0]
@@ -35,7 +37,7 @@ PRE = '''def chain_owner(ctx):
     for cname, cell in ctx.cells:
         if cname.startswith("$nextpnr_CCU2C"):
             for pname, port in cell.ports:
-                if port.net is not None:
+                if port.net is not None and not port.net.name.startswith("$PACKER_"):   # 常量网连着所有模块，不能用来判定
                     nets.setdefault(cname.split("$CCU2")[0], set()).add(port.net.name)
     own = {}
     for base, ns in nets.items():

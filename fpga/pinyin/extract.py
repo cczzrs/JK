@@ -6,6 +6,7 @@
 每个被驱动的线在 pip 名中写成“dx_dy_线名”，源线所在格 = pip 所在格 + (dx, dy)。
 """
 import json, re, os, collections
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))   # ../owner.py 两个实例共用
 from owner import owners
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,12 +20,12 @@ BLOCKS = [
     ('src', '源数据存储', 'u_src'),
     ('fifo', 'FIFO 队列', 'u_fifo'),
     ('out', '输出', 'u_out'),
-    ('front', '前置 JKM 占位', 'u_front'),
+    ('front', '前置调用', 'u_front'),
     ('clock', '时钟与引脚', None),
 ]
 IDX = {b[0]: i for i, b in enumerate(BLOCKS)}
 PREFIX = {b[2]: b[0] for b in BLOCKS if b[2]}
-IO_BLOCK = {'clk': 'clock', 'clk_in': 'clock', 'step': 'front', 'clk_out': 'out', 'sdo': 'out'}
+IO_BLOCK = {'clk': 'clock', 'button': 'front', 'led': 'front', 'clk_out': 'out', 'sdo': 'out'}
 rx_bel = re.compile(r'X(\d+)/Y(\d+)/(\w+?)(?:\.(\w+))?$')
 rx_w = re.compile(r'X(\d+)/Y(\d+)/(.*)')
 
@@ -37,7 +38,7 @@ def block_of_cell(name, ctype):
     if p in PREFIX:
         return PREFIX[p]
     if ctype == 'TRELLIS_IO':
-        return IO_BLOCK.get(name.split('$')[0], 'clock')
+        return IO_BLOCK.get(name.split('$')[0].split('[')[0], 'clock')
     return 'clock'
 
 
@@ -107,7 +108,7 @@ def synth_stats():
     out = {}
     for mod, body in re.findall(r'=== (\S+) ===\n(.*?)(?===|\Z)', log, re.S):
         cnt = dict((t, int(n)) for n, t in re.findall(r'^\s+(\d+)\s+(LUT4|TRELLIS_FF|CCU2C|PFUMX|L6MUX21|DP16KD)\s*$', body, re.M))
-        m = re.search(r'(input_trigger|sched|rom_src|afifo|out_tx|front_stub)', mod)
+        m = re.search(r'(input_trigger|sched|rom_src|afifo|out_tx|front_call)', mod)
         if cnt and m and mod != 'top':
             out[m.group(1)] = cnt
     return out
@@ -291,7 +292,7 @@ def main():
     blocks = []
     for bid, name, mod in BLOCKS:
         modname = {'u_input': 'input_trigger', 'u_sched': 'sched', 'u_src': 'rom_src', 'u_fifo': 'afifo',
-                   'u_out': 'out_tx', 'u_front': 'front_stub'}.get(mod)
+                   'u_out': 'out_tx', 'u_front': 'front_call'}.get(mod)
         ps = pos[bid]
         cx = sum(p[0] for p in ps) / len(ps) if ps else 0
         cy = sum(p[1] for p in ps) / len(ps) if ps else 0

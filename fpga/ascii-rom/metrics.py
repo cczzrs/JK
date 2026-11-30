@@ -7,25 +7,22 @@
 全局时钟网（$glbnet）走专用时钟树，不计入。
 """
 import json, re, sys, os
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))   # ../owner.py 两个实例共用
+from owner import owners
 
 rx_bel = re.compile(r'X(\d+)/Y(\d+)/')
 rx_w = re.compile(r'X(\d+)/Y(\d+)/(.*)')
 DESIGN = ('u_input', 'u_sched', 'u_src', 'u_fifo', 'u_out')
 
 
-def blk(name):
-    p = name.split('.')[0]
-    if p in DESIGN or p == 'u_front':
-        return p
-    if 'CCU2C' in name:
-        return 'u_fifo'
-    return 'other'
 
 
 def measure(routed, report):
     d = json.load(open(routed))
     top = d['modules']['top']
     cells, nets = top['cells'], top['netnames']
+    own = owners(cells)
+    blk = lambda n: own[n] or 'other'
     loc = {}
     for n, c in cells.items():
         m = rx_bel.match(c['attributes'].get('NEXTPNR_BEL', ''))

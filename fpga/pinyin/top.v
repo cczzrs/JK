@@ -2,45 +2,40 @@
 // 对应的模型是 assets/pinyin/pinyin.jkm.json（gen_jkm.py 生成，check_jkm.py 按 JKRD8 第 9 节核对）：
 // 根 JKS G1 写 "type": "rom"，497 个同级独热入口，第 k 根通知线对应入口 Q(k+1)，代表 assets/pinyin/entries.json 的第 k 个字符串。
 // 五个部分各是一个 keep_hierarchy 模块：u_input 输入触发、u_sched 流程调度、u_src 源数据存储、u_fifo FIFO 队列、u_out 输出。
-// u_front 是前置 JKM 的占位（JKRD8 尚未定义 JKM 调用）：497 位独热环，资源单独统计，不算进 rom 设计。
+// u_front 是前置调用（../front_call.v，JKRD8 尚未定义 JKM 调用）：两个按钮选择调用模式与速度，驱动 497 根通知线，5 个 LED 按模式闪烁；
+// 资源单独统计，不算进 rom 设计。
 // 与 ascii-rom 的不同只有三处：线数 497；表宽 29 位（data 48 位中 10 位是常量、9 位与别的位相同，都不存）；输出帧变长（只发有效字节）。
 
-module top (
-    input  wire clk,      // 板载 50 MHz（M1）
-    input  wire clk_in,   // 前置 JKM 的时钟，与 50 MHz 无关
-    input  wire step,     // 占位用：为 1 时前置占位每个 clk_in 上升沿发出一次请求
-    output wire clk_out,  // 串行输出时钟，25 MHz，只在发送时翻转
-    output wire sdo       // 串行数据
+module top #(
+    parameter DEB = 19, parameter LEDW = 23,                                   // 前置调用的消抖与 LED 步长（仿真时改小）
+    parameter [29:0] P1 = 30'd50000000, parameter [29:0] P10 = 30'd500000000,  // 暂停 1 秒、10 秒
+    parameter BP = 1                                                           // 0 只用于仿真测试缓冲满报错
+) (
+    input  wire       clk,      // 板载 50 MHz（M1）
+    input  wire [1:0] button,   // button[0]（C4）切换调用模式，button[1]（C5）切换速度；按下为 0
+    output wire [4:0] led,      // 5 个 LED，按调用模式闪烁
+    output wire       clk_out,  // 串行输出时钟，25 MHz，只在发送时翻转
+    output wire       sdo       // 串行数据
 );
+    wire clk_in = clk;          // 没有外部引脚输入：前置调用与模型都在板载 50 MHz 下运行（FPGA.md 本文 3.7）
     `include "rom_table.vh"
     wire          rst_in, rst_out;
     wire [N-1:0]  lines;
-    wire          v, multi, ok, full_w, empty_r, pop, err_r, cause_r;
+    wire          v, multi, ok, full_w, afull_w, empty_r, pop, err_r, cause_r;
     wire [NV-1:0] q, rdata;
 
-    front_stub    #(.N(N)) u_front (.clk(clk_in), .step(step), .lines(lines));
+    front_call #(.N(N), .W(9), .DEB(DEB), .LEDW(LEDW), .P1(P1), .P10(P10), .BP(BP)) u_front (.clk(clk_in), .rst(rst_in),
+                           .btn_mode_n(button[0]), .btn_speed_n(button[1]), .afull(afull_w), .fdone(pop), .lines(lines), .led(led), .mode(), .speed());
     input_trigger #(.N(N)) u_input (.clk(clk_in), .lines(lines), .v(v), .multi(multi));
     sched         u_sched (.clk_in(clk_in), .clk(clk), .v(v), .multi(multi), .full_w(full_w),
                            .rst_in(rst_in), .rst_out(rst_out), .ok(ok), .err_r(err_r), .cause_r(cause_r));
     rom_src       u_src   (.clk(clk_in), .lines(lines), .q(q));
-    afifo #(.AW(10), .DW(NV)) u_fifo (.wclk(clk_in), .wrst(rst_in), .we(ok), .wdata(q), .full(full_w),
+    afifo #(.AW(10), .DW(NV)) u_fifo (.wclk(clk_in), .wrst(rst_in), .we(ok), .wdata(q), .full(full_w), .afull(afull_w),
                            .rclk(clk), .rrst(rst_out), .re(pop), .rdata(rdata), .empty(empty_r));
     out_tx        u_out   (.clk(clk), .rst(rst_out), .empty(empty_r), .rdata(rdata), .pop(pop),
                            .err(err_r), .cause(cause_r), .clk_out(clk_out), .sdo(sdo));
 endmodule
 
-// 前置 JKM 占位：pos 是 N 位独热的位置环，step 为 1 时每拍前进一位；lines 由触发器直接驱动（s1 为 0 时同步清零），
-// 模拟前置 JKM 从寄存器输出通知线。比 ascii-rom 的占位多 N 个触发器，换来通知线上没有占位自己的门控 LUT
-(* keep_hierarchy *)
-module front_stub #(parameter N = 497) (input wire clk, input wire step, output reg [N-1:0] lines = 0);
-    reg         s1 = 1'b0;
-    reg [N-1:0] pos = 1;
-    always @(posedge clk) begin
-        s1 <= step;
-        if (s1) pos <= {pos[N-2:0], pos[N-1]};
-        if (!s1) lines <= 0; else lines <= pos;
-    end
-endmodule
 
 // 输入触发：v = 有请求；multi = 两根以上为 1（§11.3）。二叉堆下标建树，叶子补到 512 个，A 为“有 1”，M 为“两个以上”。
 // 树的结果在本模块打一拍再交给流程调度（两拍流水的第一拍，见 sched）
@@ -110,7 +105,7 @@ endmodule
 // FIFO 队列：与 ascii-rom 相同，宽度改为 NV
 (* keep_hierarchy *)
 module afifo #(parameter AW = 10, parameter DW = 7) (
-    input  wire wclk, input wire wrst, input wire we, input wire [DW-1:0] wdata, output wire full,
+    input  wire wclk, input wire wrst, input wire we, input wire [DW-1:0] wdata, output wire full, output reg afull = 1'b0,
     input  wire rclk, input wire rrst, input wire re, output wire [DW-1:0] rdata, output wire empty
 );
     reg [DW-1:0] mem [0:(1<<AW)-1];
@@ -126,6 +121,13 @@ module afifo #(parameter AW = 10, parameter DW = 7) (
     always @(posedge wclk)
         if (wrst) begin rg1 <= 0; rg2 <= 0; end else begin rg1 <= rgray; rg2 <= rg1; end
     assign full = (wgray == {~rg2[AW:AW-1], rg2[AW-2:0]});
+    // 将满：写侧已用项数 ≥ 深度 − 16，打一拍给前置调用作背压（读指针晚到几个周期，只会更保守）
+    wire [AW:0] rb2;                                   // rg2 由格雷码还原成二进制
+    assign rb2[AW] = rg2[AW];
+    genvar b;
+    generate for (b = AW - 1; b >= 0; b = b - 1) begin : g2b assign rb2[b] = rb2[b+1] ^ rg2[b]; end endgenerate
+    wire [AW:0] used = wbin - rb2;
+    always @(posedge wclk) afull <= (used >= (1 << AW) - 16);
 
     wire [AW:0] rbin_n  = rbin + {{AW{1'b0}}, (re & ~empty)};
     wire [AW:0] rgray_n = (rbin_n >> 1) ^ rbin_n;
@@ -140,7 +142,7 @@ module afifo #(parameter AW = 10, parameter DW = 7) (
     assign rdata = rd;
 endmodule
 
-// 输出：变长帧。d 是还原出的 data 48 位（d[47] 是第 1 字节的最高位，常量位由 rom_expand.vh 补上），
+// 输出：变长 ASCII 帧。d 是还原出的 data 48 位（d[47] 是第 1 字节的最高位，常量位由 rom_expand.vh 补上），
 // nbytes = 非 0x00 字节数（字符串不含 0x00 且连续，等于末尾去掉 0x00 后的字节数）；
 // 帧 = 前 nbytes 个字节（高位在前）＋ done=1，共 8·nbytes+1 位（9—49 位）。每位 2 个 50 MHz 周期，clk_out 低时换 sdo；
 // 帧间空 4 个周期；报错时等 FIFO 空后发 50 位报错帧（49 个 1 加原因位），之后停止

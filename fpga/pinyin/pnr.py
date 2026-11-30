@@ -9,6 +9,7 @@
 import json, os, subprocess, sys, time
 from metrics import measure
 from purity import check
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))   # ../owner.py 两个实例共用
 from owner import PRE
 
 HERE = os.path.dirname(os.path.abspath(__file__))

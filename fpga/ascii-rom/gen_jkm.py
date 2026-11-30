@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 assets/ascii-bit-design/ASCII.jkm.json：7 位 ASCII 全表（0x00—0x7F）的 JKM，结构沿用十选一（§13.7）的配对节点技巧。
+"""生成 assets/ascii-bit-design/ASCII.jkm.json：7 位 ASCII 全表（0x00—0x7F）的 JKM，每个非常量位用一对配对节点（JKRD8 §13.7 M_REG 的技巧）。
 
 输入入口 Q1—Q128：注入 Q(k+1) 表示请求 ASCII 码 k。
   Q129       B7。空 EX，q 恒为 0；任一入口到达都通知一次。
@@ -63,7 +63,7 @@ def model():
 
 
 def dump(m):
-    """与 digits.jkm.json 相同的排版：JKM 与 JKS 逐键换行，每个 JKI 一行"""
+    """排版：JKM 与 JKS 逐键换行，每个 JKI 一行"""
     d = lambda x: json.dumps(x, ensure_ascii=False)
     r = m['roots'][0]
     lines = ['{',

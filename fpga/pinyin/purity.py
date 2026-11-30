@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """检查每个 PFU 格（PLC2，4 个切片）里是不是只有一个部分的单元。"""
 import json, re, sys, collections
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))   # ../owner.py 两个实例共用
 from owner import owners
 def check(routed):
     cells = json.load(open(routed))['modules']['top']['cells']
