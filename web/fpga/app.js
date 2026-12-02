@@ -4,7 +4,7 @@
  * 只做展示（JKRD8 第 14 节）：查表用的是 gen_rom_v.py 推出、已与仿真逐帧比对的表，不在页面里求值。
  */
 (function () {
-  var INSTANCES = [{ id: 'ascii-rom', label: 'ASCII 查表' }, { id: 'pinyin', label: '拼音查表' }];
+  var INSTANCES = [{ id: 'ascii-rom', label: 'ASCII 查表' }, { id: 'pinyin', label: '拼音查表' }, { id: 'rom', label: 'ASCII＋拼音级联' }, { id: 'rom-fast', label: '级联·提速' }, { id: 'rom-1wire', label: '级联·单线' }, { id: 'rom-2wire', label: '级联·两线' }];
   var COLORS = { input: '--c-input', sched: '--c-sched', src: '--c-src', fifo: '--c-fifo', out: '--c-out', front: '--c-front', clock: '--c-clock' };
   var PARTS = ['input', 'sched', 'src', 'fifo', 'out'];
   var $ = function (id) { return document.getElementById(id); };
@@ -78,9 +78,11 @@
     (T.model_check || []).forEach(function (l) { if (l !== '全部通过') trs.push(['模型核对', true, l]); });
     ((T.sim && T.sim.cases) || []).forEach(function (c) { trs.push([c.name, c.ok, c.detail + (c.requests !== undefined ? '；请求 ' + c.requests + ' 次，收到 ' + c.frames + ' 帧（仿真结束时缓冲中可能还有没发完的）' : '；收到 ' + c.frames + ' 帧（期望 ' + c.expected + '）')]); });
     var fm = D.fmax, pu = D.pfu;
-    var fmaxOk = Object.keys(fm).every(function (k) { return fm[k].achieved_mhz >= fm[k].constraint_mhz; });
+    // 外部时钟（rom 实例的 ext_clk）的约束只是布局布线的目标，不算要求：报告它能到的最高频率即读侧的最高速度
+    var ext = function (k) { return k.indexOf('ext_clk') >= 0; };
+    var fmaxOk = Object.keys(fm).every(function (k) { return ext(k) || fm[k].achieved_mhz >= fm[k].constraint_mhz; });
     trs.push(['布局布线', pu.mixed === 0 && fmaxOk,
-      '每个 PFU 只放一个部分（' + pu.tiles + ' 个 PFU，混放 ' + pu.mixed + '）；' + Object.keys(fm).map(function (k) { return k + ' 最高 ' + fm[k].achieved_mhz + ' MHz'; }).join('，') + '，约束 50 MHz']);
+      '每个 PFU 只放一个部分（' + pu.tiles + ' 个 PFU，混放 ' + pu.mixed + '）；' + Object.keys(fm).map(function (k) { return k + ' 最高 ' + fm[k].achieved_mhz + ' MHz'; }).join('，') + '，约束 50 MHz' + (Object.keys(fm).some(ext) ? '（ext_clk 不设下限，报告的最高频率就是读侧的最高速度）' : '')]);
     var passed = trs.filter(function (r) { return r[1]; }).length;
 
     // ---------- 指标 ----------
@@ -105,22 +107,34 @@
     var CTRL = 'NUL SOH STX ETX EOT ENQ ACK BEL BS HT LF VT FF CR SO SI DLE DC1 DC2 DC3 DC4 NAK SYN ETB CAN EM SUB ESC FS GS RS US'.split(' ');
     var ROWS = (T.table || []).map(function (r) {
       if (typeof r[1] === 'number') return { e: r[0], s: String.fromCharCode(r[1]), show: r[1] < 32 ? CTRL[r[1]] : r[1] === 127 ? 'DEL' : r[1] === 32 ? '空格' : String.fromCharCode(r[1]), bytes: [r[1]] };
-      var bytes = r[2].split(' ').map(function (h) { return parseInt(h, 16); });
-      return { e: r[0], s: r[1], show: r[1] === ' ' ? '空格' : r[1], bytes: bytes };
+      var bytes = r[2] ? r[2].split(' ').map(function (h) { return parseInt(h, 16); }) : [];
+      var c = r[1].length === 1 ? r[1].charCodeAt(0) : -1;
+      return { e: r[0], s: r[1], show: c >= 0 && c < 32 ? CTRL[c] : c === 127 ? 'DEL' : r[1] === ' ' ? '空格' : r[1], bytes: bytes };
     });
     var hex = function (b) { return b.map(function (x) { return ('0' + x.toString(16).toUpperCase()).slice(-2); }).join(' '); };
-    var frameBits = function (bytes) { var s = ''; bytes.forEach(function (x) { s += ('0000000' + x.toString(2)).slice(-8); }); return s + '1'; };
+    // P.frame === 'ddr'（rom-fast）：帧里不发 done，空帧（单字符 0x00）发一个 0x00 字节
+    var DDR = P.frame === 'ddr', B4 = P.frame === '4b5b' || P.frame === 'text';   // text（rom-2wire）同样只发数据字节   // 4b5b（rom-1wire）：帧里只有数据字节，单字符 0x00 是空帧
+    var frameBits = function (bytes) { var s = ''; (DDR && !bytes.length ? [0] : bytes).forEach(function (x) { s += ('0000000' + x.toString(2)).slice(-8); }); return (DDR || B4) ? s : s + '1'; };
     var bySt = {}; ROWS.forEach(function (r) { bySt[r.s] = r; });
     var ts = $('tablesample');
-    if (P.lookup.kind === 'pinyin') ts.style.gridTemplateColumns = 'repeat(4, minmax(150px, 1fr))';
-    ts.innerHTML = (P.samples || []).map(function (k) { var r = ROWS[k]; return r ? '<span><b>' + esc(r.e.replace('G1.', '')) + (P.lookup.kind === 'pinyin' ? ' “' + esc(r.show) + '”' : '') + '</b>' + (P.lookup.kind === 'pinyin' ? hex(r.bytes) : '0x' + hex(r.bytes)) + '</span>' : ''; }).join('');
+    var multi = P.lookup.kind !== 'ascii';
+    if (multi) ts.style.gridTemplateColumns = 'repeat(4, minmax(150px, 1fr))';
+    ts.innerHTML = (P.samples || []).map(function (k) { var r = ROWS[k]; return r ? '<span><b>' + esc(r.e.replace('G1.', '')) + (multi ? ' “' + esc(r.show) + '”' : '') + '</b>' + (multi ? hex(r.bytes) : '0x' + hex(r.bytes)) + '</span>' : ''; }).join('');
     if (!T.model) $('tests-h').parentNode.hidden = true;
 
     // ---------- 查表 ----------
     $('lk-hint').textContent = P.lookup.hint + '。';
     function requests(text) {
       var out = [];
-      if (P.lookup.kind === 'ascii') {
+      if (P.lookup.kind === 'rom') {           // 整词：从当前位置取最长的入口（同 fpga/gen_demo.py rom）
+        var i = 0, s = Array.from(text);
+        while (i < s.length) {
+          var best = null;
+          for (var j = Math.min(s.length, i + 6); j > i; j--) { var w = s.slice(i, j).join(''); if (bySt[w]) { best = w; break; } }
+          if (!best) { out.push({ inp: s[i], row: null }); i++; continue; }
+          out.push({ inp: best === ' ' ? '空格' : best, row: bySt[best] }); i += Array.from(best).length;
+        }
+      } else if (P.lookup.kind === 'ascii') {
         Array.from(text).forEach(function (ch) { out.push({ inp: ch === ' ' ? '空格' : ch, row: bySt[ch] || null }); });
       } else {
         var cur = '';
@@ -135,18 +149,22 @@
       var h = '';
       for (var i = 0; i < bits.length; i++) {
         if (i && i % 8 === 0 && i < nData) h += '<i class="gap"></i>';
-        h += '<i class="' + (i === bits.length - 1 ? 'done' : bits[i] === '1' ? 'one' : '') + '">' + bits[i] + '</i>';
+        h += '<i class="' + (!DDR && !B4 && i === bits.length - 1 ? 'done' : bits[i] === '1' ? 'one' : '') + '">' + bits[i] + '</i>';
       }
       return h;
     }
     function runLookup() {
       var rs = requests($('lk-in').value), bitsTotal = 0, ok = 0;
       $('lk-out').innerHTML = rs.map(function (r) {
-        if (!r.row) return '<div class="frame miss"><div class="in">' + esc(r.inp) + '</div><div class="ent">无此入口</div><div class="bytes">' + (P.lookup.kind === 'ascii' ? '不是 7 位 ASCII 字符' : '不是拼音前缀，也不是结束符') + '</div></div>';
+        if (!r.row) return '<div class="frame miss"><div class="in">' + esc(r.inp) + '</div><div class="ent">无此入口</div><div class="bytes">' + (P.lookup.kind === 'pinyin' ? '不是拼音前缀，也不是结束符' : '不是 7 位 ASCII 字符') + '</div></div>';
         var b = frameBits(r.row.bytes); bitsTotal += b.length; ok++;
         return '<div class="frame"><div class="in">' + esc(r.inp) + '</div><div class="ent">' + esc(r.row.e) + '</div><div class="bits">' + bitsHtml(b, b.length - 1) + '</div><div class="bytes">data ' + hex(r.row.bytes) + ' · 帧 ' + b.length + ' 位</div></div>';
       }).join('');
-      // 每位 2 个 50 MHz 周期，帧间空 4 个周期（输出部分的说明）
+      // 每位 2 个 50 MHz 周期，帧间空 4 个周期（输出部分的说明）；rom 实例每位 1 个 50 MHz 周期，帧间 2 个周期
+      if (P.frame === 'text') { $('lk-sum').textContent = rs.length ? ok + ' 次请求' + (rs.length > ok ? '（另有 ' + (rs.length - ok) + ' 个输入没有对应入口）' : '') + '，共 ' + bitsTotal + ' 位；门控 clk_out＋sdo，50 MHz 每周期一位、首尾相接，发完约 ' + (bitsTotal / 50).toFixed(2) + ' µs。' : ''; return; }
+      if (B4) { $('lk-sum').textContent = rs.length ? ok + ' 次请求' + (rs.length > ok ? '（另有 ' + (rs.length - ok) + ' 个输入没有对应入口）' : '') + '，数据共 ' + bitsTotal + ' 位；单线 4B5B＋NRZI，每帧 10n＋20 个符号（J K、数据、T R），100 MBd 下发完约 ' + ((bitsTotal / 8 * 10 + ok * 20) / 100).toFixed(2) + ' µs。' : ''; return; }
+      if (DDR) { $('lk-sum').textContent = rs.length ? ok + ' 次请求' + (rs.length > ok ? '（另有 ' + (rs.length - ok) + ' 个输入没有对应入口）' : '') + '，共 ' + bitsTotal + ' 位；读侧 100 MHz 双沿每周期两位、帧间 1 个周期，发完约 ' + ((bitsTotal / 2 + ok) / 100).toFixed(2) + ' µs。' : ''; return; }
+      if (P.lookup.kind === 'rom') { $('lk-sum').textContent = rs.length ? ok + ' 次请求' + (rs.length > ok ? '（另有 ' + (rs.length - ok) + ' 个输入没有对应入口）' : '') + '，共 ' + bitsTotal + ' 位；按每位 1 个 50 MHz 周期、帧间 2 个周期，发完约 ' + ((bitsTotal + ok * 2) / 50).toFixed(2) + ' µs。' : ''; return; }
       $('lk-sum').textContent = rs.length ? ok + ' 次请求' + (rs.length > ok ? '（另有 ' + (rs.length - ok) + ' 个输入没有对应入口）' : '') + '，共 ' + bitsTotal + ' 位；按每位 2 个 50 MHz 周期、帧间 4 个周期，发完约 ' + ((bitsTotal * 2 + ok * 4) / 50).toFixed(2) + ' µs。' : '';
     }
     $('lk-in').placeholder = P.lookup.example;
@@ -172,7 +190,7 @@
       tot.appendChild(d);
     });
     var kv = document.createElement('dl'); kv.className = 'kv';
-    kv.innerHTML = fk.map(function (k) { var f = fm[k]; return '<dt>' + k + ' 最高频率</dt><dd>' + f.achieved_mhz + ' MHz <span class="pill">约束 ' + f.constraint_mhz + ' MHz ' + (f.achieved_mhz >= f.constraint_mhz ? '通过' : '未过') + '</span></dd>'; }).join('') +
+    kv.innerHTML = fk.map(function (k) { var f = fm[k]; return '<dt>' + k + ' 最高频率</dt><dd>' + f.achieved_mhz + ' MHz <span class="pill">' + (k.indexOf('ext_clk') >= 0 ? '目标 ' + f.constraint_mhz + ' MHz，不设下限：这就是读侧的最高速度' : '约束 ' + f.constraint_mhz + ' MHz ' + (f.achieved_mhz >= f.constraint_mhz ? '通过' : '未过')) + '</span></dd>'; }).join('') +
       '<dt>rom 设计（不含前置调用）</dt><dd>' + dComb + ' 逻辑单元 · ' + dFF + ' 触发器 · ' + util.DP16KD.used + ' 块 EBR</dd>';
     tot.appendChild(kv);
 
@@ -197,9 +215,9 @@
     // ---------- 布局布线比较 ----------
     if (O && O.top) {
       var w = function (r) { var g = r.regions; return ['u_out', 'u_sched', 'u_fifo', 'u_src', 'u_input', 'u_front'].map(function (n) { return g[n][2] - g[n][0] + 1; }).join(' · '); };
-      $('opthead').innerHTML = '<tr><th>运行</th><th>各带列数（输出·调度·FIFO·源数据·输入·前置）</th><th class="n">外接框（格）</th><th class="n">PFU</th><th class="n">混放</th><th class="n">总跳数</th><th class="n">绕行率</th><th class="n">clk_in MHz</th><th class="n">50 MHz 域 MHz</th></tr>';
+      $('opthead').innerHTML = '<tr><th>运行</th><th>各带列数（输出·调度·FIFO·源数据·输入·前置）</th><th class="n">外接框（格）</th><th class="n">PFU</th><th class="n">混放</th><th class="n">总跳数</th><th class="n">绕行率</th><th class="n">' + (inst.id.indexOf('rom-') === 0 ? 'clk_rd' : 'clk_in') + ' MHz</th><th class="n">50 MHz 域 MHz</th></tr>';
       $('optrows').innerHTML = O.top.map(function (r) {
-        return '<tr' + (r.name === O.chosen ? ' class="on"' : '') + '><td>' + r.name + (r.name === O.chosen ? '（选定）' : '') + '</td><td>' + w(r) + '</td><td class="n">' + r.area + '</td><td class="n">' + r.pfu + '</td><td class="n">' + r.mixed + '</td><td class="n">' + r.hops + '</td><td class="n">' + r.detour + '</td><td class="n">' + r.fmax.clk_in + '</td><td class="n">' + r.fmax.clk50 + '</td></tr>';
+        return '<tr' + (r.name === O.chosen ? ' class="on"' : '') + '><td>' + r.name + (r.name === O.chosen ? '（选定）' : '') + '</td><td>' + w(r) + '</td><td class="n">' + r.area + '</td><td class="n">' + r.pfu + '</td><td class="n">' + r.mixed + '</td><td class="n">' + r.hops + '</td><td class="n">' + r.detour + '</td><td class="n">' + (r.fmax.clk_in || r.fmax.clk_rd || '—') + '</td><td class="n">' + r.fmax.clk50 + '</td></tr>';
       }).join('');
       $('optchosen').textContent = '表中是得分最好的 ' + O.top.length + ' 次；共 ' + O.runs + ' 次布局布线，' + O.ok_runs + ' 次成功。' + O.method + '。外接框含 FIFO 所在的 EBR 行（Y25）。';
       li($('optnotes'), O.findings);
@@ -262,7 +280,7 @@
         p[0].slices.forEach(function (s) {
           if (s.k[0] || s.k[1] || s.ff[0] || s.ff[1]) st.sl++;
           s.k.forEach(function (k) { if (!k) return; st.lut++; nL++; st.ins[k.in.length]++; if (k.mode === 'CCU2') st.ccu++; if (k.mux === 'F5') st.f5++; if (k.mux === 'F6') st.f6++; });
-          s.ff.forEach(function (f) { if (!f) return; st.ff++; if (f.clk === 'clk_in') st.clkIn++; else st.clk50++; if (f.ce) st.ce++; if (f.lsr) st.lsr++; });
+          s.ff.forEach(function (f) { if (!f) return; st.ff++; if (f.clk !== '50 MHz') st.clkIn++; else st.clk50++; if (f.ce) st.ce++; if (f.lsr) st.lsr++; });
         });
         st.fill[nL]++;
       });
@@ -284,7 +302,7 @@
         '<dt>PFU</dt><dd>' + n + ' 个；切片 ' + st.sl + ' / ' + n * 4 + '</dd>' +
         '<dt>LUT</dt><dd>' + st.lut + ' / ' + n * 8 + '（' + Math.round(st.lut / (n * 8) * 100) + '%）' + (st.ccu ? '；其中进位模式 ' + st.ccu : '') + '</dd>' +
         '<dt>多路器</dt><dd>F5 ' + st.f5 + ' · F6 ' + st.f6 + '</dd>' +
-        '<dt>触发器</dt><dd>' + st.ff + ' / ' + n * 8 + '（' + Math.round(st.ff / (n * 8) * 100) + '%）' + (st.ff ? '；clk_in ' + st.clkIn + ' · 50 MHz ' + st.clk50 + ' · 带使能 ' + st.ce + ' · 带复位 ' + st.lsr : '') + '</dd>' +
+        '<dt>触发器</dt><dd>' + st.ff + ' / ' + n * 8 + '（' + Math.round(st.ff / (n * 8) * 100) + '%）' + (st.ff ? '；' + (inst.id.indexOf('rom-') === 0 ? 'clk_rd ' : 'clk_in ') + st.clkIn + ' · 50 MHz ' + st.clk50 + ' · 带使能 ' + st.ce + ' · 带复位 ' + st.lsr : '') + '</dd>' +
         '<dt>每 PFU 的 LUT</dt><dd>' + st.fill.map(function (v, i) { return v ? i + ' 个×' + v : ''; }).filter(Boolean).join(' · ') + '</dd>' +
         (b.placed.ebr ? '<dt>EBR</dt><dd>' + b.placed.ebr + ' 块（DP16KD，不在 PFU 内）</dd>' : '') +
         (b.placed.io ? '<dt>引脚</dt><dd>' + b.placed.io + ' 个</dd>' : '') +
@@ -318,7 +336,7 @@
           if (!f) return '<div class="bel">FF' + i + ' 空</div>';
           nf++;
           rows += '<tr><td>' + L + '.FF' + i + '</td><td class="nm">' + f.n + '</td><td>' + f.clk + (f.ce ? ' · 使能' : '') + (f.lsr ? ' · ' + (f.set === 'SET' ? '置位' : '复位') : '') + ' · D 来自 ' + (f.d === 'DI' ? '本片 LUT' : 'M 输入') + '</td></tr>';
-          return '<div class="bel used" style="--c:var(' + COLORS[D.blocks[f.b].id] + ')" title="' + f.n + '">FF' + i + ' ' + (f.clk === 'clk_in' ? 'in' : '50') + '</div>';
+          return '<div class="bel used" style="--c:var(' + COLORS[D.blocks[f.b].id] + ')" title="' + f.n + '">FF' + i + ' ' + (f.clk === '50 MHz' ? '50' : f.clk === 'clk_rd' ? 'rd' : 'in') + '</div>';
         }).join('');
         return '<div class="slice"><b>切片 ' + L + '</b>' + kk + mux + ff + '</div>';
       }).join('');
@@ -448,7 +466,7 @@
         if (parts[2] === 'CCU2') mat.color.offsetHSL(0, 0, -0.18);
       } else if (kind === 'ff') {
         geo = geoFf; mat = new THREE.MeshStandardMaterial({ color: blockColor[bid], roughness: 0.25, metalness: 0.2, emissive: blockColor[bid], emissiveIntensity: 0.08, transparent: true, opacity: 1 });
-        mat.color.offsetHSL(parts[2] === 'clk_in' ? 0 : 0.03, -0.05, parts[2] === 'clk_in' ? 0.1 : 0.17);
+        mat.color.offsetHSL(parts[2] !== '50 MHz' ? 0 : 0.03, -0.05, parts[2] !== '50 MHz' ? 0.1 : 0.17);
       } else if (kind === 'elut' || kind === 'eff') {
         geo = geoEmpty; mat = new THREE.MeshStandardMaterial({ color: 0x3a4554, roughness: 0.8, metalness: 0, transparent: true, opacity: 0.7 });
       } else if (kind === 'mux') {
@@ -589,7 +607,7 @@
     }
     scene.add(balls);
     Object.keys(usedBall).forEach(function (nm) {
-      var b = usedBall[nm], blk = { clk: 'clock', button: 'front', led: 'front', clk_out: 'out', sdo: 'out' }[b[4].split('[')[0]] || 'clock';
+      var b = usedBall[nm], blk = { clk: 'clock', ext_clk: 'clock', button: 'front', led: 'front', clk_out: 'out', sdo: 'out', frame: 'out' }[b[4].split('[')[0]] || 'clock';
       var hl = new THREE.Mesh(new THREE.SphereGeometry(pitch * 0.3, 20, 14), new THREE.MeshStandardMaterial({ color: blockColor[blk], emissive: blockColor[blk], emissiveIntensity: 0.6, roughness: 0.3, metalness: 0.4 }));
       hl.position.copy(ballPos[nm]).setY(-pitch * 0.12); scene.add(hl);
     });

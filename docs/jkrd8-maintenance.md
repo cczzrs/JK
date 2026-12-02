@@ -2,6 +2,272 @@
 
 JKRD7 的修订沿革原在 docs/jkrd7-maintenance.md，已于 2026-11-29 删除（见该日一条），可从提交 3f7c74b 恢复。
 
+## 2026-12-01：README 加上 fpga/rom-2wire/
+
+依据：用户 2026-12-01 指令“门控 clk_out＋sdo，只要连续文本，不标边界。50MHz 单沿”；新设计放在新文件夹 fpga/rom-2wire/（沿用此前“新设计放新文件夹”的做法）。
+
+| 位置 | 修改前 | 修改后 |
+| --- | --- | --- |
+| 运行端 | rom 实例列到 fpga/rom-1wire/ | 加 fpga/rom-2wire/ |
+| 仓库结构 | 到 fpga/rom-1wire/ | 新增 fpga/rom-2wire/ 一行 |
+| 运行 | 到 rom-1wire 的构建命令；?i=rom-1wire | 加 `sh fpga/rom-2wire/build.sh` 与 ?i=rom-2wire |
+
+<details><summary>README.md 修改前后差异（差异中的相对链接已按 docs/ 目录改写）</summary>
+
+```diff
+@@ -8 +8 @@
+-- **运行端**：在 FPGA 芯片上运行计算，读取并处理传感器数据，控制输出数据并与统筹端通信。主要使用 SpinalHDL；rom 实例（[fpga/ascii-rom/](../fpga/ascii-rom/)、[fpga/pinyin/](../fpga/pinyin/)、[fpga/rom/](../fpga/rom/)、[fpga/rom-fast/](../fpga/rom-fast/)、[fpga/rom-1wire/](../fpga/rom-1wire/)）允许手写 Verilog。
++- **运行端**：在 FPGA 芯片上运行计算，读取并处理传感器数据，控制输出数据并与统筹端通信。主要使用 SpinalHDL；rom 实例（[fpga/ascii-rom/](../fpga/ascii-rom/)、[fpga/pinyin/](../fpga/pinyin/)、[fpga/rom/](../fpga/rom/)、[fpga/rom-fast/](../fpga/rom-fast/)、[fpga/rom-1wire/](../fpga/rom-1wire/)、[fpga/rom-2wire/](../fpga/rom-2wire/)）允许手写 Verilog。
+@@ -42,0 +43 @@
++| [fpga/rom-2wire/](../fpga/rom-2wire/) | `rom.jkm.json` 的两线版（板载 50 MHz 单沿，门控 clk_out＋sdo，连续 ASCII 文本、不标边界），接线与时序见其中的 [README](../fpga/rom-2wire/README.md) |
+@@ -74 +75,3 @@
+-查看实例页面：在仓库根目录起本地服务，再打开 http://127.0.0.1:8330/web/fpga/（`?i=ascii-rom`、`?i=pinyin`、`?i=rom`、`?i=rom-fast` 或 `?i=rom-1wire` 切换实例）。
++```bash
++sh fpga/rom-2wire/build.sh
++```
+@@ -75,0 +79,2 @@
++查看实例页面：在仓库根目录起本地服务，再打开 http://127.0.0.1:8330/web/fpga/（`?i=ascii-rom`、`?i=pinyin`、`?i=rom`、`?i=rom-fast`、`?i=rom-1wire` 或 `?i=rom-2wire` 切换实例）。
++
+```
+
+</details>
+
+## 2026-12-01：README 加上 fpga/rom-1wire/
+
+依据：用户 2026-12-01 指令“现在调整输出要求为：100 MHz 单沿、单线（时钟+数据）……给出接收方的接线方案和从数据里恢复时钟的协议”，线路编码选 4B5B＋NRZI，新文件夹选定 fpga/rom-1wire/。
+
+| 位置 | 修改前 | 修改后 |
+| --- | --- | --- |
+| 运行端 | rom 实例列到 fpga/rom-fast/ | 加 fpga/rom-1wire/ |
+| 仓库结构 | 到 fpga/rom-fast/ | 新增 fpga/rom-1wire/ 一行 |
+| 运行 | 到 rom-fast 的构建命令；?i=rom-fast | 加 `sh fpga/rom-1wire/build.sh` 与 ?i=rom-1wire |
+
+<details><summary>README.md 修改前后差异（差异中的相对链接已按 docs/ 目录改写）</summary>
+
+```diff
+@@ -8 +8 @@
+-- **运行端**：在 FPGA 芯片上运行计算，读取并处理传感器数据，控制输出数据并与统筹端通信。主要使用 SpinalHDL；rom 实例（[fpga/ascii-rom/](../fpga/ascii-rom/)、[fpga/pinyin/](../fpga/pinyin/)、[fpga/rom/](../fpga/rom/)、[fpga/rom-fast/](../fpga/rom-fast/)）允许手写 Verilog。
++- **运行端**：在 FPGA 芯片上运行计算，读取并处理传感器数据，控制输出数据并与统筹端通信。主要使用 SpinalHDL；rom 实例（[fpga/ascii-rom/](../fpga/ascii-rom/)、[fpga/pinyin/](../fpga/pinyin/)、[fpga/rom/](../fpga/rom/)、[fpga/rom-fast/](../fpga/rom-fast/)、[fpga/rom-1wire/](../fpga/rom-1wire/)）允许手写 Verilog。
+@@ -41,0 +42 @@
++| [fpga/rom-1wire/](../fpga/rom-1wire/) | `rom.jkm.json` 的单线版（PLL 100 MBd、4B5B＋NRZI，时钟编进数据），线路协议、接线与接收方恢复时钟的做法见其中的 [README](../fpga/rom-1wire/README.md) |
+@@ -69 +70,3 @@
+-查看实例页面：在仓库根目录起本地服务，再打开 http://127.0.0.1:8330/web/fpga/（`?i=ascii-rom`、`?i=pinyin`、`?i=rom` 或 `?i=rom-fast` 切换实例）。
++```bash
++sh fpga/rom-1wire/build.sh
++```
+@@ -70,0 +74,2 @@
++查看实例页面：在仓库根目录起本地服务，再打开 http://127.0.0.1:8330/web/fpga/（`?i=ascii-rom`、`?i=pinyin`、`?i=rom`、`?i=rom-fast` 或 `?i=rom-1wire` 切换实例）。
++
+```
+
+</details>
+
+## 2026-12-01：README 加上 fpga/rom-fast/
+
+依据：用户 2026-12-01 指令“提速用前三种……最新的设计代码和文档放到新的文件夹路径下”，新文件夹选定 fpga/rom-fast/。
+
+| 位置 | 修改前 | 修改后 |
+| --- | --- | --- |
+| 运行端 | 三个 rom 实例允许手写 Verilog | 加 fpga/rom-fast/ |
+| 仓库结构 | fpga/rom/ 写“外部时钟读侧” | fpga/rom/ 改为“读侧板载 50 MHz 单沿”（2026-11-30 已按用户纠正改为板载时钟）；新增 fpga/rom-fast/ 一行 |
+| 运行 | 三条构建命令；?i=rom | 加 `sh fpga/rom-fast/build.sh` 与 ?i=rom-fast |
+
+<details><summary>README.md 修改前后差异（差异中的相对链接已按 docs/ 目录改写）</summary>
+
+```diff
+@@ -8 +8 @@
+-- **运行端**：在 FPGA 芯片上运行计算，读取并处理传感器数据，控制输出数据并与统筹端通信。主要使用 SpinalHDL；三个 rom 实例（[fpga/ascii-rom/](../fpga/ascii-rom/)、[fpga/pinyin/](../fpga/pinyin/)、[fpga/rom/](../fpga/rom/)）允许手写 Verilog。
++- **运行端**：在 FPGA 芯片上运行计算，读取并处理传感器数据，控制输出数据并与统筹端通信。主要使用 SpinalHDL；rom 实例（[fpga/ascii-rom/](../fpga/ascii-rom/)、[fpga/pinyin/](../fpga/pinyin/)、[fpga/rom/](../fpga/rom/)、[fpga/rom-fast/](../fpga/rom-fast/)）允许手写 Verilog。
+@@ -40 +40,2 @@
+-| [fpga/rom/](../fpga/rom/) | `rom.jkm.json` 的 FPGA 实例（并行级联、jiang.pinyin.FIFO、外部时钟读侧）：生成与核对模型、按层级生成源数据存储、Verilog、仿真、综合与布局布线脚本 |
++| [fpga/rom/](../fpga/rom/) | `rom.jkm.json` 的 FPGA 实例（并行级联、jiang.pinyin.FIFO、读侧板载 50 MHz 单沿）：生成与核对模型、按层级生成源数据存储、Verilog、仿真、综合与布局布线脚本 |
++| [fpga/rom-fast/](../fpga/rom-fast/) | `rom.jkm.json` 的提速版（PLL 100 MHz 读侧、双沿 200 Mbit/s、去 done、帧间 1 周期），设计与结果见其中的 [README](../fpga/rom-fast/README.md) |
+@@ -64 +65,3 @@
+-查看实例页面：在仓库根目录起本地服务，再打开 http://127.0.0.1:8330/web/fpga/（`?i=ascii-rom`、`?i=pinyin` 或 `?i=rom` 切换实例）。
++```bash
++sh fpga/rom-fast/build.sh
++```
+@@ -65,0 +69,2 @@
++查看实例页面：在仓库根目录起本地服务，再打开 http://127.0.0.1:8330/web/fpga/（`?i=ascii-rom`、`?i=pinyin`、`?i=rom` 或 `?i=rom-fast` 切换实例）。
++
+```
+
+</details>
+
+## 2026-11-30：README 加上 rom.jkm.json 的 FPGA 实例
+
+依据：用户 2026-11-30 指令“做 rom.jkm.json 的 FPGA 实例”，计划（含 README 的这几处修改）经用户批准。
+
+| 位置 | 修改前 | 修改后 |
+| --- | --- | --- |
+| 运行端 | 两个 rom 实例允许手写 Verilog | 三个，加 fpga/rom/ |
+| 仓库结构 fpga/rom/ | 生成与核对脚本（还没有 FPGA 实例） | rom.jkm.json 的 FPGA 实例 |
+| 运行 | ascii-rom、pinyin 两条构建命令；?i=ascii-rom、?i=pinyin | 加 `sh fpga/rom/build.sh` 与 ?i=rom |
+
+<details><summary>README.md 修改前后差异（差异中的相对链接已按 docs/ 目录改写）</summary>
+
+```diff
+@@ -8 +8 @@
+-- **运行端**：在 FPGA 芯片上运行计算，读取并处理传感器数据，控制输出数据并与统筹端通信。主要使用 SpinalHDL；两个 rom 实例（[fpga/ascii-rom/](../fpga/ascii-rom/)、[fpga/pinyin/](../fpga/pinyin/)）允许手写 Verilog。
++- **运行端**：在 FPGA 芯片上运行计算，读取并处理传感器数据，控制输出数据并与统筹端通信。主要使用 SpinalHDL；三个 rom 实例（[fpga/ascii-rom/](../fpga/ascii-rom/)、[fpga/pinyin/](../fpga/pinyin/)、[fpga/rom/](../fpga/rom/)）允许手写 Verilog。
+@@ -40 +40 @@
+-| [fpga/rom/](../fpga/rom/) | `rom.jkm.json` 的生成与核对脚本（还没有 FPGA 实例） |
++| [fpga/rom/](../fpga/rom/) | `rom.jkm.json` 的 FPGA 实例（并行级联、jiang.pinyin.FIFO、外部时钟读侧）：生成与核对模型、按层级生成源数据存储、Verilog、仿真、综合与布局布线脚本 |
+@@ -60 +60,3 @@
+-查看实例页面：在仓库根目录起本地服务，再打开 http://127.0.0.1:8330/web/fpga/（`?i=ascii-rom` 或 `?i=pinyin` 切换实例）。
++```bash
++sh fpga/rom/build.sh
++```
+@@ -61,0 +64,2 @@
++查看实例页面：在仓库根目录起本地服务，再打开 http://127.0.0.1:8330/web/fpga/（`?i=ascii-rom`、`?i=pinyin` 或 `?i=rom` 切换实例）。
++
+```
+
+</details>
+
+## 2026-11-30：README 加上 assets/rom/
+
+依据：用户 2026-11-30 指令“更新根目录 README，加上 assets/rom/”。
+
+| 位置 | 修改前 | 修改后 |
+| --- | --- | --- |
+| 阅读入口·示例 | 第 13 节六个模型、ASCII.jkm.json、两个 FPGA 实例 | 加 rom.jkm.json（ASCII 与拼音的并行级联）及其说明 |
+| 仓库结构 | assets/ 有 ascii-bit-design/、pinyin/ | assets/ 加 rom/；新增一行 fpga/rom/（生成与核对脚本，还没有 FPGA 实例） |
+
+<details><summary>README.md 修改前后差异（差异中的相对链接已按 docs/ 目录改写）</summary>
+
+```diff
+@@ -27 +27 @@
+-- **示例**：[JKRD8](../JKRD8.md) 第 13 节的 M_FLOW、M_PATH、M_SYNC、M_TX、M_NEST、M_REG；ASCII 全表 [ASCII.jkm.json](../assets/ascii-bit-design/ASCII.jkm.json)（§11.4）；FPGA 实例 ASCII 全表 rom 与拼音前缀 rom（[FPGA.md](../FPGA.md) §3.5、§3.6）。
++- **示例**：[JKRD8](../JKRD8.md) 第 13 节的 M_FLOW、M_PATH、M_SYNC、M_TX、M_NEST、M_REG；ASCII 全表 [ASCII.jkm.json](../assets/ascii-bit-design/ASCII.jkm.json)（§11.4）；ASCII 与拼音的并行级联 [rom.jkm.json](../assets/rom/rom.jkm.json)（[说明](../assets/rom/README.md)）；FPGA 实例 ASCII 全表 rom 与拼音前缀 rom（[FPGA.md](../FPGA.md) §3.5、§3.6）。
+@@ -39 +39,2 @@
+-| [assets/](../assets/) | JKM 模型：`ascii-bit-design/`（ASCII 全表）、`pinyin/`（拼音前缀与入口顺序） |
++| [assets/](../assets/) | JKM 模型：`ascii-bit-design/`（ASCII 全表）、`pinyin/`（拼音前缀与入口顺序）、`rom/`（ASCII 与拼音合并的并行级联模型、说明与结构图） |
++| [fpga/rom/](../fpga/rom/) | `rom.jkm.json` 的生成与核对脚本（还没有 FPGA 实例） |
+```
+
+</details>
+
+## 2026-11-30：子 JKS 可以写 rom（§1.1、§3.1、§3.3、第 16 节）
+
+依据：用户 2026-11-30 指令。合并 ASCII 与拼音时，用户定下“方案 D 并行调用”：级联点 1—6 并行调用 6 份 ASCII，未用的位置补 0x00，全部 done 后输出 done，共 49 位；单字符也走级联点 1；为了不让 JKM 直接包含 JKI，“再在最外层包成 JKS”。包层后 ASCII 成了子 JKS，用户指令“允许子 JKS 写 rom，确认 595”（输入入口 = 128 个单字符 ＋ 467 个拼音多字母）；子 JKS 的入口不能是 `[]`（§2.2），ASCII 副本选“甲：裁剪副本”，只保留该位置会调用的字符，§2.2 不改。
+
+Claude 的推定（按上述指令推出，用户未逐项确认）：
+- 子 JKS 的 rom 没有 JKM.output 中的成员，所以 rom 输出成员另加“结构外 JKI 的 trigger 或 sources 引用的成员”。
+- rom 入口的上游按 §3.2 放宽为同级 JKS、上一级 JKS 的直接成员（原文只写同级根 JKS）。
+
+| 位置 | 修改前 | 修改后 |
+| --- | --- | --- |
+| §1.1 JKS | 根 JKS 写 type 为 rom 时按查表执行 | JKS 写 type 为 rom 时按查表执行 |
+| §3.1 type | 只能写在根 JKS 上 | 根 JKS 与子 JKS 都可以写 |
+| §3.3 首句、第 1 条 | 根 JKS 写 rom；只有根 JKS 可以写 type，子 JKS 写 type 被拒绝 | JKS 写 rom（根与子都可以）；type 只能是 "rom" |
+| §3.3 第 2、3 条 | rom 入口由 JKM 注入或同级根 JKS 的直接成员触发；输出是 JKM.output 中属于它的成员 | 由 JKM 注入或同级 JKS、上一级 JKS 的直接成员触发；输出另加结构外 JKI 引用的成员 |
+| 第 16 节 | 子 JKS 写 type 被拒绝；rom 入口引用同级根 JKS 的直接成员除外 | 子 JKS 写 rom 合法；按 §3.2 引用同级 JKS、上一级 JKS 的直接成员除外 |
+
+模型：assets/rom/rom.jkm.json（fpga/rom/gen_jkm.py 生成）只有一个根 G1：595 个输入入口、159 个级联点、49 个输出节点是 G1 的直接成员；子 JKS 是 G2（拼音，普通 JKS，520 个 JKI）与 G3—G8（6 份 ASCII rom：G3 照抄 ASCII.jkm.json 的根、128 个入口，G4—G8 依次 10、8、7、4、2 个入口）。G2 不写 rom：rom 的输出成员每次请求都通知（§3.3），表达不了“只调用选中的字符”。
+
+核对（fpga/rom/check_jkm.py）：595 个入口逐个注入，49 位都等于字符串的 ASCII 字节（6 字节后补 0x00）＋ done 1；G3—G8 的配对节点逐对穷举 4,420 次，表能推出；2 万次随机请求一致；§3.2 入口来源合规；rom 结构封闭，结构外只引用 8 个数据位与 done。
+
+<details><summary>JKRD8.md 修改前后差异（差异中的相对链接已按 docs/ 目录改写）</summary>
+
+```diff
+@@ -16 +16 @@
+-| JKS | 由 JKI 和子 JKS 组成的结构。登记前置成员，组合控制后续节点的触发，形成异步或同步功能（第 3、4 节）；根 JKS 写 type 为 rom 时按查表执行（§3.3） |
++| JKS | 由 JKI 和子 JKS 组成的结构。登记前置成员，组合控制后续节点的触发，形成异步或同步功能（第 3、4 节）；JKS 写 type 为 rom 时按查表执行（§3.3） |
+@@ -112 +112 @@
+-| `type` | 否 | 省略，或 `"rom"` | 执行方式。省略时按第 4—9 节执行；`"rom"` 时整个结构按查表执行（§3.3），只能写在根 JKS 上 |
++| `type` | 否 | 省略，或 `"rom"` | 执行方式。省略时按第 4—9 节执行；`"rom"` 时整个结构按查表执行（§3.3），根 JKS 与子 JKS 都可以写 |
+@@ -152 +152 @@
+-根 JKS 写 `"type": "rom"` 时是 rom 结构：统筹端从它的成员推出一张表（输入入口 → 输出值），运行端按表做纯组合查表，不执行结构内的触发、计算与发布。结构的成员照常书写，只用来推出表。
++JKS 写 `"type": "rom"` 时是 rom 结构（根 JKS 与子 JKS 都可以）：统筹端从它的成员推出一张表（输入入口 → 输出值），运行端按表做纯组合查表，不执行结构内的触发、计算与发布。结构的成员照常书写，只用来推出表。
+@@ -156,3 +156,3 @@
+-1. 只有根 JKS 可以写 type；子 JKS 写 type 被拒绝。
+-2. 输入是它登记在 trigger 中的直接成员 JKI，称为 rom 入口，至少一个：由 JKM 注入（输入入口，§2.2），或由同级根 JKS 的直接成员触发（§3.2）；输出是 JKM.output 中属于它的成员，称为 rom 输出成员，至少一个。
+-3. 结构封闭：成员的 trigger 与 sources 只引用本结构内的节点，唯一的例外是 rom 入口的 trigger 引用同级根 JKS 的直接成员；结构外的 JKI 只能引用 rom 输出成员。
++1. type 只能是 `"rom"`。
++2. 输入是它登记在 trigger 中的直接成员 JKI，称为 rom 入口，至少一个：由 JKM 注入（输入入口，§2.2），或由同级 JKS、上一级 JKS 的直接成员触发（§3.2）；输出是 JKM.output 中属于它的成员，以及结构外 JKI 的 trigger 或 sources 引用的成员，称为 rom 输出成员，至少一个。
++3. 结构封闭：成员的 trigger 与 sources 只引用本结构内的节点，唯一的例外是 rom 入口的 trigger 按 §3.2 引用同级 JKS、上一级 JKS 的直接成员；结构外的 JKI 只能引用 rom 输出成员。
+@@ -782 +782 @@
+-| JKM 与 JKS 格式 | roots 为空；缺少 input，input 漏列或多列含输入入口的根登记、键不是“根 id.登记类型”、值与根登记不同；缺少 output，output 不是分组对象、组为空、成员在组间重复或不是 JKI 绝对路径；JKS.trigger 没有登记、JKS 缺少 id、thread、trigger 或 members 均被拒绝；JKS 的 pro、runtime 省略或写 `{}` 都合法；JKS.type 不是 `"rom"`、写在子 JKS 上，登记 out，均被拒绝 |
++| JKM 与 JKS 格式 | roots 为空；缺少 input，input 漏列或多列含输入入口的根登记、键不是“根 id.登记类型”、值与根登记不同；缺少 output，output 不是分组对象、组为空、成员在组间重复或不是 JKI 绝对路径；JKS.trigger 没有登记、JKS 缺少 id、thread、trigger 或 members 均被拒绝；JKS 的 pro、runtime 省略或写 `{}` 都合法；JKS.type 不是 `"rom"`、登记 out，均被拒绝；子 JKS 写 `"type": "rom"` 合法 |
+@@ -809 +809 @@
+-| rom 结构的条件 | rom 结构的成员引用结构外的节点（rom 入口引用同级根 JKS 的直接成员除外）、结构外的 JKI 引用它的非输出成员、它没有输入入口或没有输出成员、运行脚本对它的输入入口按数据入口注入，均被拒绝 |
++| rom 结构的条件 | rom 结构的成员引用结构外的节点（rom 入口按 §3.2 引用同级 JKS、上一级 JKS 的直接成员除外）、结构外的 JKI 引用它的非输出成员、它没有输入入口或没有输出成员、运行脚本对它的输入入口按数据入口注入，均被拒绝 |
+```
+
+</details>
+
+## 2026-11-30：JKS 入口的上游只来自同级 JKS 与上一级 JKS／JKM（§2.2、§3.2、§3.3、§9.1、§10.3、§11.1、第 16 节）
+
+依据：用户 2026-11-30 指令。合并 ASCII 与拼音为 assets/rom/rom.jkm.json 时，Claude 先加过一条 §3.4 rom 调用（pro.call、valid／code、调用序列器、一批多次请求），未提交；用户指出它增加了新的执行机制，又指出“入口只能由外部注入”的“外部”是**当前结构的外部，不是全局统一的外部**，随后指令“执行1！执行2:JKS的trigger只会被同级JKS和上一级JKS/JKM调用触发！”。执行 1：§3.4 与相关改动全部撤回（JKRD8 回到提交版本），rom.jkm.json 的 G2 删去 pro.call。执行 2：本条。
+
+用户确认（2026-11-30，按 Claude 画的两张层级图逐项确认）：
+- 同级 JKS 与上一级 JKS 都只能用它们的**直接成员 JKI** 触发本 JKS 的入口，不能用它们各层子 JKS 中的 JKI（Claude 原推定同级可用任一层成员，用户改定为只允许直接成员）。
+- 根 JKS 的入口可以同时由 JKM 注入、由同级根 JKS 的直接成员触发；同一次请求两者都到达，合并为一次触发。原 §2.2 中 2026-11-27 B18（Claude 在每小时授权下所写）的“接入上游后不再是输入入口，不能再注入”与此冲突，删去；输入入口改为“列在 JKM.input 中”的根登记成员，EX 为空。
+- 本 JKS 自身的成员不能触发它的入口（“只会”）。
+- rom 结构的输入由“JKM.input 中的输入入口”放宽为“rom 入口”：由 JKM 注入或由同级根 JKS 的直接成员触发；每次请求至多一个 rom 入口被注入或触发（Claude 按上面三条推出）。
+
+| 位置 | 修改前 | 修改后 |
+| --- | --- | --- |
+| §2.2 | 输入入口是 trigger.any 为 `[]` 的根登记成员；接入上游后不再是输入入口；输入入口从不触发 | 输入入口是列在 JKM.input 中的根登记成员，由 JKM 注入；`[]` 表示只由 JKM 注入，也可以列同级根 JKS 的成员；EX 为空；注入与同级到达合并为一次 |
+| §3.2 登记规则 | 外部上游只能经前置成员自身的 trigger 接入 | 另加一条：JKS 的 trigger 只会被同级 JKS 和上一级 JKS／JKM 调用触发，只能引用它们的直接成员 JKI，不能引用本 JKS 自身的成员 |
+| §3.3 第 2、3、6 条，表的推出，执行 | 输入是 JKM.input 中的输入入口；结构封闭不留例外；每批至多注入一个入口 | 输入是 rom 入口（JKM 注入或同级根 JKS 触发）；结构封闭的例外是 rom 入口引用同级根 JKS 的成员；每次请求至多一个 rom 入口被注入或触发 |
+| §9.1 | rom 的每个输入入口到输出成员有边 | 每个 rom 入口 |
+| §10.3 | “接入上游后仍可注入”的误读 | 改为“根登记成员都是输入入口”，另加“入口可以接任何上游”的误读 |
+| §11.1 input | 含输入入口的根登记照抄 | 另加：trigger.any 为 `[]` 的根登记成员必须在其中 |
+| 第 16 节 | 登记分层、rom 结构的条件 | 登记分层加本条的拒绝案例；rom 条件加 rom 入口的例外 |
+
+核对：第 13 节 7 个模型（M1、M_FLOW、M_PATH、M_SYNC、M_TX、M_NEST、M_REG）与 ASCII.jkm.json、pinyin.jkm.json、rom.jkm.json，前置成员的 trigger 都只引用同级 JKS 或上一级 JKS 的直接成员（根的输入入口为 `[]`），全部合规，行为不变；负例“同级深一层”“自身成员”“上一级的同级”都判为违规。fpga/rom/check_jkm.py 通过（rom.jkm.json 仍是草稿：G2 尚未接到 G1，没有 rom 输出成员）。
+
+<details><summary>JKRD8.md 修改前后差异（差异中的相对链接已按 docs/ 目录改写）</summary>
+
+```diff
+@@ -82 +82 @@ trigger.any、trigger.all 和 sources.s 的每一项引用一个 JKI：
+-输入入口是根 JKS 登记在 trigger 中、trigger.any 为 `[]` 的直接成员 JKI，登记类型不限。trigger.any=[] 只允许用于输入入口。
++输入入口是根 JKS 登记在 trigger 中、列在 JKM.input 中的直接成员 JKI，登记类型不限：上一级是 JKM，由 JKM 注入（§3.2）。trigger.any=[] 只允许用于输入入口，表示它只由 JKM 注入；它的 trigger.any 也可以列同级根 JKS 的直接成员 JKI，这时同级的通知到达也触发它。
+@@ -85,2 +85 @@ trigger.any、trigger.all 和 sources.s 的每一项引用一个 JKI：
+-- `[]` 表示尚未接入上游。接入时，把上游 JKI 加入它的 trigger.any；接入后它不再是输入入口，不能再注入。根 JKS 登记的直接成员中，trigger.any 不为空的不是输入入口。
+-- 输入入口从不触发，q 只由注入写入（§11.3），所以同一次请求中不会既注入又由 EX 写入 q。
++- 输入入口的 EX 为空，q 只由注入写入（§11.3），所以同一次请求中不会既注入又由 EX 写入 q。同一次请求中既被注入又有同级的通知到达，合并为一次（§4.1）。
+@@ -92 +91 @@ trigger.any、trigger.all 和 sources.s 的每一项引用一个 JKI：
+-运行端的对应电路（设计参考，不是规则）：输入入口的 q 寄存器只有注入一个写入源，不生成触发逻辑与 EX 电路，写入端不需要在注入与 EX 结果之间选择。哪些 JKI 是输入入口，在生成网表时按 trigger.any 是否为 `[]` 确定。
++运行端的对应电路（设计参考，不是规则）：输入入口的 q 寄存器只有注入一个写入源，不生成触发逻辑与 EX 电路，写入端不需要在注入与 EX 结果之间选择。哪些 JKI 是输入入口，在生成网表时按 JKM.input 确定；trigger.any 不为空的输入入口另有触发逻辑。
+@@ -138,0 +138 @@ trigger.any、trigger.all 和 sources.s 的每一项引用一个 JKI：
++- JKS 的 trigger 只会被同级 JKS 和上一级 JKS／JKM 调用触发：前置成员的 trigger 只能引用同级 JKS（与本 JKS 同属一个上一级的 JKS）的直接成员 JKI 与上一级 JKS 的直接成员 JKI，不能引用它们各层子 JKS 中的 JKI，也不能引用本 JKS 自身的成员；根 JKS 的同级是其他根 JKS，上一级是 JKM，由 JKM 注入（§2.2）。
+@@ -157,2 +157,2 @@ JKS.trigger.any 与入口 JKI 的 trigger.any 是两层登记：
+-2. 输入是它在 JKM.input 中列出的输入入口（§2.2），至少一个；输出是 JKM.output 中属于它的成员，称为 rom 输出成员，至少一个。
+-3. 结构封闭：成员的 trigger 与 sources 只引用本结构内的节点；结构外的 JKI 只能引用 rom 输出成员。
++2. 输入是它登记在 trigger 中的直接成员 JKI，称为 rom 入口，至少一个：由 JKM 注入（输入入口，§2.2），或由同级根 JKS 的直接成员触发（§3.2）；输出是 JKM.output 中属于它的成员，称为 rom 输出成员，至少一个。
++3. 结构封闭：成员的 trigger 与 sources 只引用本结构内的节点，唯一的例外是 rom 入口的 trigger 引用同级根 JKS 的直接成员；结构外的 JKI 只能引用 rom 输出成员。
+@@ -161 +161 @@ JKS.trigger.any 与入口 JKI 的 trigger.any 是两层登记：
+-6. 运行脚本中每一批对 rom 结构至多注入一个输入入口，且只能独热注入；同一批注入它的两个入口或按数据入口注入，被拒绝。
++6. 每次请求至多一个 rom 入口被注入或触发，且只能独热注入；同一批注入它的两个入口、按数据入口注入，或者一次请求中它的两个入口都被注入或触发，被拒绝。
+@@ -163 +163 @@ JKS.trigger.any 与入口 JKI 的 trigger.any 是两层登记：
+-**表的推出**：统筹端把结构按普通 JKS 执行（第 4—9 节）。从初始状态出发，对每个输入入口 e 做一次只注入 e 的请求，记下 rom 输出成员的 q 与结构的全部状态（q、到达记录、轮记录）；再从每个新得到的状态对每个输入入口重复，直到不再出现新状态。对每个 e，从全部可达状态出发得到的 rom 输出成员的 q 都相同时，表中 e 的一行就是这组 q；否则不能推出，拒绝。也就是说，输出只取决于这一次是哪个输入入口，与之前的请求无关。表由定义唯一确定。
++**表的推出**：统筹端把结构按普通 JKS 执行（第 4—9 节）。从初始状态出发，对每个 rom 入口 e 做一次只有 e 被注入或触发的请求，记下 rom 输出成员的 q 与结构的全部状态（q、到达记录、轮记录）；再从每个新得到的状态对每个 rom 入口重复，直到不再出现新状态。对每个 e，从全部可达状态出发得到的 rom 输出成员的 q 都相同时，表中 e 的一行就是这组 q；否则不能推出，拒绝。也就是说，输出只取决于这一次是哪个 rom 入口，与之前的请求无关。表由定义唯一确定。
+@@ -165 +165 @@ JKS.trigger.any 与入口 JKI 的 trigger.any 是两层登记：
+-**执行**：一次请求注入 rom 结构的输入入口 e 时，全部 rom 输出成员的 q 写入表中 e 的一行，并在这次请求中各发出一次通知，不按 publish 判定；结构外的订阅者照常收到。在触发图（§9.1）中，rom 输出成员是它的输入入口的直接后继。没有注入它的请求，rom 输出成员不变、不通知。rom 输出成员的初始 q 是定义中的初值；结构内其他成员在运行中不存在。
++**执行**：一次请求中 rom 入口 e 被注入或触发时，全部 rom 输出成员的 q 写入表中 e 的一行，并在这次请求中各发出一次通知，不按 publish 判定；结构外的订阅者照常收到。在触发图（§9.1）中，rom 输出成员是它的 rom 入口的直接后继。没有 rom 入口被注入或触发的请求，rom 输出成员不变、不通知。rom 输出成员的初始 q 是定义中的初值；结构内其他成员在运行中不存在。
+@@ -310 +310 @@ publish 是单键对象：键是下表七种模式之一，值是该模式固定
+-- **触发图**：节点是全部 JKI。每条 trigger 引用（来源 S 写在订阅者 X 的 trigger 中）是一条边 S→X；X 是 JKS 某个 all 或 transaction 登记的受整合订阅者时，这一登记的每个前置到 X 也各有一条边（§4.2）。rom 结构（§3.3）的每个输入入口到每个 rom 输出成员各有一条边，结构内其他成员不在图中。触发图无环（第 8 节）。能沿边到达 X 的节点是 X 的祖先。
++- **触发图**：节点是全部 JKI。每条 trigger 引用（来源 S 写在订阅者 X 的 trigger 中）是一条边 S→X；X 是 JKS 某个 all 或 transaction 登记的受整合订阅者时，这一登记的每个前置到 X 也各有一条边（§4.2）。rom 结构（§3.3）的每个 rom 入口到每个 rom 输出成员各有一条边，结构内其他成员不在图中。触发图无环（第 8 节）。能沿边到达 X 的节点是 X 的祖先。
+@@ -366 +366,2 @@ publish 是单键对象：键是下表七种模式之一，值是该模式固定
+-| 根 JKS 登记的直接成员都是输入入口，接入上游后仍可注入 | 输入入口还要求 trigger.any 为 `[]`；接入上游后不再是输入入口，不能注入（§2.2） |
++| 根 JKS 登记的直接成员都是输入入口 | 输入入口还要求列在 JKM.input 中（§2.2） |
++| JKS 的入口可以接任何上游 | 只能接同级 JKS 的直接成员与上一级 JKS 的直接成员，根 JKS 另由 JKM 注入（§3.2） |
+@@ -400 +401 @@ publish 是单键对象：键是下表七种模式之一，值是该模式固定
+-| `input` | 对象：键为“根 JKS id.登记类型”，值为前置 ID 数组；没有输入入口时写 `{}` | 输入登记：根 JKS.trigger 中含有输入入口（§2.2）的每个登记，原样照抄，例如 `{"G1.transaction_any": ["Q1", "Q2"]}`。它是根 JKS.trigger 的重复声明，不代替登记：含输入入口的根登记必须全部列出，值与根 JKS.trigger 中的这个登记逐项相同；不含输入入口的根登记不列 |
++| `input` | 对象：键为“根 JKS id.登记类型”，值为前置 ID 数组；没有输入入口时写 `{}` | 输入登记：根 JKS.trigger 中含有输入入口（§2.2，可由 JKM 注入）的每个登记，原样照抄；trigger.any 为 `[]` 的根登记成员必须在其中，例如 `{"G1.transaction_any": ["Q1", "Q2"]}`。它是根 JKS.trigger 的重复声明，不代替登记：含输入入口的根登记必须全部列出，值与根 JKS.trigger 中的这个登记逐项相同；不含输入入口的根登记不列 |
+@@ -788 +789 @@ G2 的前置成员 Q202 接入 G1.Q10，并登记为 transaction。G2 的子结
+-| 登记分层 | 登记嵌套成员、用绝对路径登记、子 JKS 中的待对接入口（trigger.any=[]）均被拒绝 |
++| 登记分层 | 登记嵌套成员、用绝对路径登记、子 JKS 中的待对接入口（trigger.any=[]）均被拒绝；前置成员的 trigger 引用本 JKS 自身的成员、同级 JKS 或上一级 JKS 的子 JKS 中的 JKI、上一级以上的节点、不同上一级的 JKS 的节点，均被拒绝（§3.2）；M_FLOW、M_PATH、M_TX、M_NEST 的前置成员都接同级或上一级，合法 |
+@@ -808 +809 @@ G2 的前置成员 Q202 接入 G1.Q10，并登记为 transaction。G2 的子结
+-| rom 结构的条件 | rom 结构的成员引用结构外的节点、结构外的 JKI 引用它的非输出成员、它没有输入入口或没有输出成员、运行脚本对它的输入入口按数据入口注入，均被拒绝 |
++| rom 结构的条件 | rom 结构的成员引用结构外的节点（rom 入口引用同级根 JKS 的直接成员除外）、结构外的 JKI 引用它的非输出成员、它没有输入入口或没有输出成员、运行脚本对它的输入入口按数据入口注入，均被拒绝 |
+```
+
+</details>
+
 ## 2026-11-29：按逐项检查结果修改 JKRD8 与 README
 
 依据：用户 2026-11-29 对文档与设计一致性检查的逐项指令：“拼音实例的变长帧和 JKRD8 §11.3 冲突。修改JKRD8规则”“允许运行端的两个 rom 实例都是手写 Verilog。统筹端可以 JS 和 TypeScript，更新 README 的该项”“删除 digits.jkm.json”“JKRD8 §1.2 第 3 条的字段顺序漏了 type”（更新）“删除 执行器 及相关内容”“静态检查 模块延后处理”“展示页 模块延后，等待明确要求”。同日删除附件 assets/ascii-bit-design/digits.jkm.json；FPGA.md、AGENTS.md、fpga/ascii-rom 的注释同步修改（FPGA.md 第 6 节有记录）。

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """把示例文字写成前置调用（front_call.v）第 4 种模式的入口顺序：<实例>/build/demo_seq.vh 与 demo_seq.json。
 
-用法：python3 gen_demo.py ascii-rom "0-0.cc"    或    python3 gen_demo.py pinyin "ni hao"
+用法：python3 gen_demo.py ascii-rom "0-0.cc"    或    python3 gen_demo.py pinyin "ni hao"    或    python3 gen_demo.py rom "ni hao"
 - ascii-rom：每个字符一次请求，入口编号 = ASCII 码（入口 Q(码+1)）。
+- rom（“固定”调用方式，用户 2026-11-30）：按整词请求。从当前位置取 rom.jkm.json 的 595 个入口中最长的匹配
+  （“ni hao” → ni、空格、hao），每个匹配一次请求，整个字符串一次输出；单字符入口覆盖全部 ASCII，所以总能匹配。
 - pinyin：与页面查表相同的逐字母前缀：字母依次请求 n、ni……（当前前缀必须是 entries.json 中的入口）；
   1—5、空格、' 是结束符，各自请求一次并清空前缀。
 """
@@ -13,6 +15,17 @@ ENDS = set("12345 '")
 
 
 def seq(inst, text):
+    if inst in ('rom', 'rom-fast', 'rom-1wire', 'rom-2wire'):
+        sys.path.insert(0, os.path.join(HERE, inst))
+        from gen_jkm import strings
+        S = strings()
+        at, out, i = {s: k for k, s in enumerate(S)}, [], 0
+        if not text or any(ord(c) > 127 for c in text):
+            sys.exit('示例必须是非空的 7 位 ASCII 文字')
+        while i < len(text):
+            s = max((text[i:j] for j in range(i + 1, min(len(text), i + 6) + 1) if text[i:j] in at), key=len)
+            out.append((at[s], s)); i += len(s)
+        return out
     if inst == 'ascii-rom':
         if not text or any(ord(c) > 127 for c in text):
             sys.exit('示例必须是非空的 7 位 ASCII 文字')

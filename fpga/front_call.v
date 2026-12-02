@@ -10,6 +10,8 @@
 // 按钮 B（button[1]）循环切换速度 speed（用户 2026-11-30 改定）：
 //   0 最高速度连续循环；
 //   1、2 一次只发一个请求：等这一帧最后的 done 位发出（fdone），暂停 1 秒或 10 秒，再发下一个；暂停时 LED 不亮。
+//   NSPD = 4 时（fpga/rom，用户 2026-11-30）共 4 档：0、1、5、10 秒，档位 2 是 5 秒。
+//   LEDSPD = 1 时（fpga/rom）：LED 步长随档位变（2^(LEDW−1+speed) 个周期，暂停越长闪得越慢），暂停时照常闪。
 //   从最高速度切过来时，先等缓冲里已有的帧全部发完（outstanding 为 0）再按上面的节奏走。
 // 切换模式时从这一模式的第一步重新开始；暂停中切换速度，按新速度的暂停长度计。
 //
@@ -24,12 +26,15 @@ module front_call #(
     parameter LEDW = 23,               // LED 每步 2^LEDW 个周期
     parameter [29:0] P1 = 30'd50000000,    // 暂停 1 秒（50 MHz）
     parameter [29:0] P10 = 30'd500000000,  // 暂停 10 秒
+    parameter [29:0] P5 = 30'd250000000,   // 暂停 5 秒（NSPD = 4 时用）
+    parameter NSPD = 3,                    // 速度档数：3（0、1、10 秒）或 4（0、1、5、10 秒）
+    parameter LEDSPD = 0,                  // 1：LED 步长随档位变、暂停时照常闪；0：步长固定、暂停时全灭
     parameter BP = 1
 ) (
     input  wire         clk, input wire rst,
     input  wire         btn_mode_n, input wire btn_speed_n,   // 按下为 0（官方 LPF 上拉）
     input  wire         afull,
-    input  wire         fdone,                        // 输出发完一帧的 done 位（out_tx 的 pop）；clk_in 就是 clk，不需要同步器
+    input  wire         fdone,                        // 输出发完一帧的 done 位（out_tx 的 pop）；读侧在别的时钟域时由顶层先做脉冲同步
     output reg  [N-1:0] lines = 0,
     output wire [4:0]   led,
     output reg  [1:0]   mode = 0,
@@ -37,7 +42,7 @@ module front_call #(
 );
     `include "demo_seq.vh"             // localparam DL（示例的请求数）与 function demo_at(i)：第 i 步的入口编号
 
-    reg [LEDW-1:0] lc = 0;                           // 自由运行的计数器：低 DEB 位给按钮采样，全部给 LED 步长
+    reg [LEDW+1:0] lc = 0;                           // 自由运行的计数器：低 DEB 位给按钮采样，低 LEDW 位（LEDSPD 时随档位）给 LED 步长
     always @(posedge clk) lc <= lc + 1'b1;
     wire tick = &lc[DEB-1:0];
     wire pm, ps;
@@ -53,6 +58,7 @@ module front_call #(
         case (W)
             7: lf_next = {x[5:0], x[6] ^ x[5]};          // x^7 + x^6 + 1
             9: lf_next = {x[7:0], x[8] ^ x[4]};          // x^9 + x^5 + 1
+            10: lf_next = {x[8:0], x[9] ^ x[6]};         // x^10 + x^7 + 1
             default: lf_next = {x[W-2:0], x[W-1] ^ x[W-2]};
         endcase
     endfunction
@@ -75,7 +81,7 @@ module front_call #(
     wire hold = (speed != 2'd0) & (outstanding != 0);     // 慢速时等上一帧发完
     wire go   = ~pause & ~hold & (~valid | (BP == 0) | ~afull);  // 跳过的编号不发请求，不必等缓冲
     wire fire = go & valid;
-    wire [29:0] lim = (speed == 2'd1) ? P1 : P10;
+    wire [29:0] lim = (speed == 2'd1) ? P1 : (speed == 2'd2 && NSPD == 4) ? P5 : P10;
 
     always @(posedge clk) begin
         if (rst) begin
@@ -83,7 +89,7 @@ module front_call #(
         end else if (pm) begin
             mode <= mode + 2'd1; pos <= 0; lf <= 1; mask <= r16[W-1:0]; pause <= 0; pc <= 0;
         end else begin
-            if (ps) speed <= (speed == 2'd2) ? 2'd0 : speed + 2'd1;
+            if (ps) speed <= (speed == NSPD - 1) ? 2'd0 : speed + 2'd1;
             if (pause) begin
                 pc <= pc + 30'd1;
                 if (speed == 2'd0 || pc >= lim - 30'd1) pause <= 0;
@@ -118,15 +124,17 @@ module front_call #(
         if (rst) outstanding <= 0;
         else outstanding <= outstanding + {10'd0, fire & ~pm} - {10'd0, fdone & (outstanding != 0)};
 
-    // LED：每 2^LEDW 个周期走一步；暂停时不亮
+    // LED：每 2^LEDW 个周期走一步，暂停时不亮；LEDSPD 时每 2^(LEDW−1+speed) 个周期走一步，暂停时照常闪
     reg [4:0] ledr = 0;
-    assign led = pause ? 5'b00000 : ledr;
+    assign led = (pause && LEDSPD == 0) ? 5'b00000 : ledr;
+    wire step = (LEDSPD == 0) ? &lc[LEDW-1:0]
+              : (speed == 2'd0) ? &lc[LEDW-2:0] : (speed == 2'd1) ? &lc[LEDW-1:0] : (speed == 2'd2) ? &lc[LEDW:0] : &lc[LEDW+1:0];
     reg [2:0] lp = 0;
     reg       blink = 0;
     wire [2:0] rnd = (r16[2:0] >= 3'd5) ? r16[2:0] - 3'd5 : r16[2:0];
     always @(posedge clk) begin
         if (rst) begin lp <= 0; ledr <= 0; blink <= 0; end
-        else if (&lc) begin
+        else if (step) begin
             case (mode)
                 2'd0: begin lp <= (lp == 3'd4) ? 3'd0 : lp + 3'd1; ledr <= 5'd1 << lp; end
                 2'd1: begin lp <= (lp == 3'd0) ? 3'd4 : lp - 3'd1; ledr <= 5'd1 << lp; end

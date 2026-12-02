@@ -4,23 +4,30 @@
 - 端到端：串行口收到的帧与“请求的入口 → 期望帧”逐帧一致（期望帧由各实例给出，不经过 rom 表或独立算出）；
 - 缓冲：最高速度连续运行不报错（背压）；BP=0 时缓冲满报错（JKRD8 §11.3）。
 仿真中消抖为 2^4 个周期，LED 每 2^10 个周期走一步，暂停 1 秒、10 秒缩为 P1、P10 个周期。
+fpga/rom（rom=True）：在 clk_out 下降沿按 frame 取帧；4 档暂停（P5 = 5 秒档）；LED 步长随档位变
+（2^(9+档位) 个周期）、暂停时照常闪。
 """
 import json, os, subprocess, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-P1, P10 = 5000, 50000
+P1, P5, P10 = 5000, 25000, 50000
 
 
-def sim(inst, n, name, mp=0, sp=0, bp=1, run=100000):
+def sim(inst, n, name, mp=0, sp=0, bp=1, run=100000, rom=False):
     d = os.path.join(HERE, inst)
     b = os.path.join(d, 'build')
     out = os.path.join(b, 'sim_' + name)
     t = time.time()
     args = ['N=%d' % n, 'MP=%d' % mp, 'SP=%d' % sp, 'BP=%d' % bp, 'RUN=%d' % run, 'P1=%d' % P1, 'P10=%d' % P10]
-    subprocess.run(['iverilog', '-g2012', '-I', b, '-o', out] + sum([['-P', 'tb_call.' + a] for a in args], []) +
-                   [os.path.join(HERE, 'tb_call.v'), os.path.join(d, 'top.v'), os.path.join(HERE, 'front_call.v')], check=True)
+    defs, extra = [], []
+    if rom:
+        args.append('P5=%d' % P5)
+        defs = ['-DEXT'] + (['-DFAST'] if inst == 'rom-fast' else []) + (['-DONEWIRE'] if inst == 'rom-1wire' else []) + (['-DGATED'] if inst == 'rom-2wire' else [])
+        extra = [os.path.join(b, 'rom_src.v')]
+    subprocess.run(['iverilog', '-g2012', '-I', b, '-o', out] + defs + sum([['-P', 'tb_call.' + a] for a in args], []) +
+                   [os.path.join(HERE, 'tb_call.v'), os.path.join(d, 'top.v'), os.path.join(HERE, 'front_call.v')] + extra, check=True)
     r = subprocess.run(['vvp', '-n', out], capture_output=True, text=True, check=True)
-    ev = {'REQ': [], 'MODE': [], 'SPEED': [], 'LED': [], 'FRAME': [], 'MULTI': []}
+    ev = {'REQ': [], 'MODE': [], 'SPEED': [], 'LED': [], 'FRAME': [], 'MULTI': [], 'BYTE': []}
     for line in r.stdout.splitlines():
         p = line.split()
         if p and p[0] in ev:
@@ -30,8 +37,10 @@ def sim(inst, n, name, mp=0, sp=0, bp=1, run=100000):
                 ev[p[0]].append((int(p[1]), int(p[2])))
             elif p[0] == 'LED':
                 ev['LED'].append((int(p[1]), int(p[2], 2)))
+            elif p[0] == 'BYTE':
+                ev['BYTE'].append((int(p[1]), p[2]))
             elif p[0] == 'FRAME':
-                k = int(p[2]); ev['FRAME'].append((int(p[1]), p[3].zfill(k)[-k:]))
+                k = int(p[2]); ev['FRAME'].append((int(p[1]), p[3] if p[3].startswith(('ERR', 'BAD')) else '' if p[3] == '-' else p[3].zfill(k)[-k:]))
             else:
                 ev['MULTI'].append(int(p[1]))
     ev['seconds'] = round(time.time() - t, 1)
@@ -66,9 +75,42 @@ def led_ok(leds, mode):
     return all(x in (0, 31) for x in v) and all(a != b for a, b in zip(v, v[1:]))
 
 
-def run_all(inst, n, expect, err, demo, sweep, sample):
-    """expect(k)：入口 k 的期望帧；err：报错帧；demo：示例的入口顺序；sweep：最高速度一遍的大约周期数"""
+def split_stream(ev, expect):
+    """rom-2wire 的输出是连续文本、不标边界：按请求顺序与期望长度把字节流切回每次请求的帧（帧的时刻取它最后一个字节）。
+    字节的最高位为 1 时是报错（0xFF 与原因字节），作为一帧。切出来的帧再与期望逐帧比较，等于核对整条文本"""
+    s = ''.join(b for _, b in ev['BYTE'])
+    t = [c for c, _ in ev['BYTE']]
+    out, pos = [], 0
+    for _, k in ev['REQ']:
+        if pos < len(s) and s[pos] == '1':
+            out.append((t[min(pos // 8 + 1, len(t) - 1)], s[pos:pos + 16])); break
+        e = expect(k)
+        if pos + len(e) > len(s):
+            break
+        pos += len(e)
+        out.append((t[pos // 8 - 1] if pos else 0, e and s[pos - len(e):pos]))
+    else:
+        if pos < len(s) and s[pos] == '1':
+            out.append((t[min(pos // 8 + 1, len(t) - 1)], s[pos:pos + 16]))
+    return out
+
+
+def led_step(leds, c0, c1):
+    """[c0, c1) 内 LED 相邻两次变化的间隔（周期）"""
+    ts = [t for t, _ in leds if c0 < t < c1]
+    return [b - a for a, b in zip(ts, ts[1:])]
+
+
+def run_all(inst, n, expect, err, demo, sweep, sample, rom=False):
+    """expect(k)：入口 k 的期望帧；err：报错帧；demo：示例的入口顺序；sweep：最高速度一遍的大约周期数；rom：fpga/rom 实例"""
     res = []
+    _sim = globals()['sim']
+
+    def sim(*a, **k):
+        ev = _sim(*a, rom=rom, **k)
+        if inst == 'rom-2wire':
+            ev['FRAME'] = split_stream(ev, expect)
+        return ev
 
     def add(name, ok, detail, ev, **kw):
         r = {'name': name, 'ok': bool(ok), 'detail': detail, 'requests': len(ev['REQ']), 'frames': len(ev['FRAME']), 'seconds': ev['seconds']}
@@ -113,8 +155,12 @@ def run_all(inst, n, expect, err, demo, sweep, sample):
     idx, fine, good, lok, _ = common(ev, 3)
     dl = len(demo)
     seq = len(idx) >= 2 * dl and idx == [demo[k % dl] for k in range(len(idx))]
-    add('示例：按 3 次模式键', seq and fine and lok,
-        '切换后 %d 次请求按示例的 %d 个入口循环；帧逐帧一致；5 个 LED 一起闪' % (len(idx), dl) if seq and fine and lok else '不一致：顺序 %s、帧 %s、LED %s' % (seq, fine, lok), ev)
+    if rom:                                              # 暂停 0 档：LED 每 2^9 个周期走一步
+        st = led_step(ev['LED'], ev['MODE'][-1][0] + 1100, 10 ** 9)
+        lok = lok and len(st) >= 3 and all(s == 512 for s in st)
+    add(('固定' if rom else '示例') + '：按 3 次模式键', seq and fine and lok,
+        '切换后 %d 次请求按%s的 %d 个入口循环；帧逐帧一致；5 个 LED 一起闪%s' % (len(idx), '固定文字' if rom else '示例', dl, '，每 512 个周期一步（暂停 0 档）' if rom else '')
+        if seq and fine and lok else '不一致：顺序 %s、帧 %s、LED %s' % (seq, fine, lok), ev)
 
     # 5、6 暂停：示例模式下按速度键。先等缓冲里的帧发完；之后每个请求的帧发完 done 位，暂停 P 个周期再发下一个，暂停时 LED 全灭
     def led_at(t, leds):
@@ -125,7 +171,8 @@ def run_all(inst, n, expect, err, demo, sweep, sample):
             v = x
         return v
 
-    for sp, p, label in ((1, P1, '1 秒'), (2, P10, '10 秒')):
+    pauses = ((1, P1, '1 秒'), (2, P5, '5 秒'), (3, P10, '10 秒')) if rom else ((1, P1, '1 秒'), (2, P10, '10 秒'))
+    for sp, p, label in pauses:
         ev = sim(inst, n, 'pause%d' % sp, mp=3, sp=sp, run=int(1100 * sweep / n + 2.6 * p + 4000))
         c = max(ev['SPEED'][-1][0], ev['MODE'][-1][0])
         rq = ev['REQ']
@@ -135,14 +182,20 @@ def run_all(inst, n, expect, err, demo, sweep, sample):
         for r in slow:
             f = max(t for t in fends if t < r[0])                         # 前一帧结束（done 位之后 5 个周期打印）
             waits.append(r[0] - f)
-            dark &= all(x == 0 for t, x in ev["LED"] if f < t < r[0] - 5) and led_at(f + p // 2, ev['LED']) == 0
+            if rom:                                      # 暂停时照常闪，步长 2^(9+档位)
+                st = led_step(ev['LED'], f, r[0])
+                dark &= len(st) >= 2 and all(s == 2 ** (9 + sp) for s in st)
+            else:
+                dark &= all(x == 0 for t, x in ev["LED"] if f < t < r[0] - 5) and led_at(f + p // 2, ev['LED']) == 0
         for a, b in zip(slow, slow[1:]):
             one &= sum(1 for t in fends if a[0] < t < b[0]) == 1
         order = all(demo[(demo.index(a[1]) + 1) % len(demo)] == b[1] for a, b in zip(slow, slow[1:])) if len(set(demo)) == len(demo) else True
         ok = len(waits) >= 2 and all(p - 10 <= w <= p + 10 for w in waits) and dark and one and order
-        add('暂停 %s：示例模式，按 %d 次速度键' % (label, sp), ok,
-            '缓冲里的帧发完后，每个请求的帧结束（tb 在最后一个 clk_out 上升沿后 5 个周期记下）到下一个请求相隔 %s 个周期（仿真中 %s 缩为 %d 个周期），两次请求之间恰好一帧，暂停时 LED 全灭，请求按示例顺序继续' % ('、'.join(map(str, waits)), label, p)
-            if ok else '间隔 %s、LED 灭 %s、一帧 %s、顺序 %s' % (waits, dark, one, order), ev, waits=waits)
+        add('暂停 %s：%s模式，按 %d 次速度键' % (label, '固定' if rom else '示例', sp), ok,
+            '缓冲里的帧发完后，每个请求的帧结束（tb %s记下）到下一个请求相隔 %s 个周期（仿真中 %s 缩为 %d 个周期），两次请求之间恰好一帧，%s，请求按%s顺序继续' %
+            (('在这一项的最后一个字节收到时' if inst == 'rom-2wire' else '在接收方解出 R 时' if inst == 'rom-1wire' else '在 frame 落下后的 clk_out 上升沿' if inst == 'rom-fast' else '在 frame 落下后的 clk_out 下降沿') if rom else '在最后一个 clk_out 上升沿后 5 个周期', '、'.join(map(str, waits)), label, p,
+             '暂停时 LED 照常闪、每 %d 个周期一步' % 2 ** (9 + sp) if rom else '暂停时 LED 全灭', '固定文字' if rom else '示例')
+            if ok else '间隔 %s、LED %s、一帧 %s、顺序 %s' % (waits, dark, one, order), ev, waits=waits)
 
     # 7 缓冲满：BP=0 不看将满，最高速度每个周期一次请求
     ev = sim(inst, n, 'overflow', bp=0, run=int(1150 * sweep / n + 4000))   # 约 1100 次请求灌满缓冲，再按平均帧长发完
