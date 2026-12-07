@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 940" width="1400" height="940" font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <defs>
+    <marker id="aB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+    <marker id="aO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+    <marker id="aP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
+    <marker id="aN" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
+    <marker id="aT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/></marker>
+    <pattern id="pins" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="5" height="5" fill="#d4af37"/></pattern>
+    <style>
+      .t { fill:#111827; font-size:14px; }
+      .s { fill:#374151; font-size:12.5px; }
+      .h { fill:#111827; font-size:15px; font-weight:700; }
+      .w { fill:#ffffff; font-size:12px; }
+      .lbl { paint-order:stroke; stroke:#f8fafc; stroke-width:5px; stroke-linejoin:round; font-size:12.5px; }
+      .box { fill:#ffffff; stroke:#cbd5e1; stroke-width:1.2; }
+      .dash { stroke-dasharray:8 6; }
+    </style>
+  </defs>
+
+  <rect width="1400" height="940" fill="#f8fafc"/>
+
+  <!-- 标题 -->
+  <text x="40" y="48" style="font-size:24px;font-weight:700;fill:#0f172a">机械臂整体设计规划图</text>
+  <text x="40" y="74" class="s">末端 FPGA · 主体 mc02 · Wi-Fi 透传 ESP32S3 · 终端 UNO Q · 云端大模型</text>
+
+  <!-- ================= 机械臂 ================= -->
+  <!-- 桌面 -->
+  <line x1="30" y1="790" x2="780" y2="790" stroke="#94a3b8" stroke-width="3"/>
+  <!-- 目标物 -->
+  <rect x="528" y="728" width="64" height="62" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/>
+  <text x="560" y="764" text-anchor="middle" class="s">目标物</text>
+
+  <!-- 摄像头视野 -->
+  <polygon points="627,414 500,786 668,786" fill="#7c3aed" fill-opacity="0.07" stroke="#7c3aed" stroke-opacity="0.35" stroke-dasharray="4 4"/>
+
+  <!-- 底座 -->
+  <rect x="110" y="632" width="340" height="158" rx="10" fill="#e5e7eb" stroke="#374151" stroke-width="1.5"/>
+  <text x="122" y="650" class="s">底座</text>
+  <!-- mc02 板 -->
+  <rect x="130" y="658" width="180" height="108" rx="5" fill="#1e3a8a" stroke="#0f172a"/>
+  <rect x="138" y="662" width="160" height="8" fill="url(#pins)"/>
+  <rect x="138" y="754" width="160" height="8" fill="url(#pins)"/>
+  <rect x="190" y="684" width="52" height="52" rx="3" fill="#111827"/>
+  <text x="216" y="708" text-anchor="middle" style="fill:#e5e7eb;font-size:9px">STM32</text>
+  <text x="216" y="720" text-anchor="middle" style="fill:#e5e7eb;font-size:9px">H723</text>
+  <text x="140" y="690" class="w" style="font-weight:700">mc02</text>
+  <!-- ESP32S3 -->
+  <rect x="330" y="672" width="92" height="78" rx="5" fill="#0f172a" stroke="#000"/>
+  <rect x="344" y="680" width="62" height="42" rx="2" fill="#cbd5e1"/>
+  <text x="375" y="705" text-anchor="middle" style="fill:#0f172a;font-size:10px;font-weight:700">ESP32-S3</text>
+  <text x="376" y="740" text-anchor="middle" style="fill:#e5e7eb;font-size:9.5px">XIAO</text>
+  <line x1="412" y1="672" x2="430" y2="642" stroke="#111827" stroke-width="3"/>
+  <path d="M438,628 a14,14 0 0 1 14,14 M438,616 a26,26 0 0 1 26,26" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <!-- mc02 ↔ ESP32 串口 -->
+  <line x1="312" y1="704" x2="328" y2="704" stroke="#2563eb" stroke-width="2.5" class="dash" marker-end="url(#aB)"/>
+  <line x1="328" y1="720" x2="312" y2="720" stroke="#ea580c" stroke-width="2.5" class="dash" marker-end="url(#aO)"/>
+  <text x="320" y="782" text-anchor="middle" class="s">UART 透传（待定）</text>
+
+  <!-- 转台与肩座 -->
+  <ellipse cx="260" cy="628" rx="92" ry="14" fill="#9ca3af" stroke="#374151"/>
+  <rect x="226" y="572" width="68" height="56" rx="6" fill="#d1d5db" stroke="#374151"/>
+  <text x="358" y="622" class="s">J1 底座旋转</text>
+
+  <!-- 大臂 -->
+  <line x1="260" y1="572" x2="360" y2="352" stroke="#4b5563" stroke-width="40" stroke-linecap="round"/>
+  <line x1="260" y1="572" x2="360" y2="352" stroke="#e5e7eb" stroke-width="34" stroke-linecap="round"/>
+  <!-- 小臂 -->
+  <line x1="360" y1="352" x2="560" y2="332" stroke="#4b5563" stroke-width="32" stroke-linecap="round"/>
+  <line x1="360" y1="352" x2="560" y2="332" stroke="#e5e7eb" stroke-width="26" stroke-linecap="round"/>
+  <!-- 关节舵机 -->
+  <circle cx="260" cy="572" r="26" fill="#374151"/><circle cx="260" cy="572" r="11" fill="#f59e0b"/>
+  <circle cx="360" cy="352" r="24" fill="#374151"/><circle cx="360" cy="352" r="10" fill="#f59e0b"/>
+  <circle cx="560" cy="332" r="20" fill="#374151"/><circle cx="560" cy="332" r="8" fill="#f59e0b"/>
+  <text x="292" y="580" class="s">J2 肩</text>
+  <text x="376" y="398" class="s">J3 肘</text>
+  <text x="588" y="326" class="s">J4 腕</text>
+
+  <!-- 腕部与夹爪 -->
+  <rect x="546" y="350" width="28" height="60" rx="3" fill="#9ca3af" stroke="#374151"/>
+  <rect x="522" y="410" width="76" height="16" rx="3" fill="#4b5563"/>
+  <rect x="526" y="426" width="13" height="52" rx="2" fill="#6b7280"/>
+  <rect x="581" y="426" width="13" height="52" rx="2" fill="#6b7280"/>
+  <text x="510" y="500" class="s">夹爪</text>
+  <line x1="560" y1="490" x2="560" y2="716" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 5" marker-end="url(#aG)"/>
+  <text x="566" y="620" class="s" style="font-size:11.5px">靠近</text>
+
+  <!-- 摄像头 OV9281 -->
+  <line x1="574" y1="348" x2="606" y2="374" stroke="#374151" stroke-width="4"/>
+  <rect x="600" y="368" width="54" height="40" rx="4" fill="#111827"/>
+  <circle cx="627" cy="410" r="11" fill="#1f2937" stroke="#9ca3af" stroke-width="2"/>
+  <circle cx="627" cy="410" r="4" fill="#60a5fa"/>
+  <text x="662" y="388" class="t" style="font-weight:700">OV9281</text>
+  <text x="662" y="405" class="s">摄像头</text>
+
+  <!-- FPGA 板（装在小臂上） -->
+  <line x1="430" y1="316" x2="430" y2="344" stroke="#374151" stroke-width="4"/>
+  <line x1="540" y1="316" x2="540" y2="334" stroke="#374151" stroke-width="4"/>
+  <rect x="400" y="250" width="172" height="66" rx="5" fill="#065f46" stroke="#022c22"/>
+  <rect x="406" y="254" width="160" height="7" fill="url(#pins)"/>
+  <rect x="460" y="266" width="44" height="44" rx="3" fill="#111827"/>
+  <text x="482" y="292" text-anchor="middle" style="fill:#e5e7eb;font-size:10px">ECP5</text>
+  <text x="410" y="300" class="w" style="font-weight:700;font-size:11px">Icepi</text>
+  <text x="410" y="312" class="w" style="font-size:10px">Zero</text>
+  <rect x="530" y="272" width="30" height="22" rx="2" fill="#94a3b8"/>
+  <text x="545" y="287" text-anchor="middle" style="fill:#0f172a;font-size:8px">USB</text>
+
+  <!-- 图像：摄像头 → FPGA -->
+  <path d="M640,368 L640,283 L574,283" fill="none" stroke="#7c3aed" stroke-width="3" class="dash" marker-end="url(#aP)"/>
+  <text x="648" y="300" class="lbl" style="fill:#7c3aed">图像（接口待定）</text>
+
+  <!-- FPGA → mc02：两线已测 -->
+  <path d="M400,272 L72,272 L72,700 L128,700" fill="none" stroke="#ea580c" stroke-width="3.5" marker-end="url(#aO)"/>
+  <text x="84" y="246" class="lbl" style="fill:#ea580c">识别结果/实时数据 → mc02（已测）</text>
+  <text x="84" y="264" class="lbl" style="fill:#ea580c">clk_out＋sdo · 50 MHz · SPI4 从机</text>
+  <!-- mc02 → FPGA：下行待定 -->
+  <path d="M128,728 L50,728 L50,300 L398,300" fill="none" stroke="#2563eb" stroke-width="3" class="dash" marker-end="url(#aB)"/>
+  <text x="62" y="320" class="lbl" style="fill:#2563eb">指令/源数据/逻辑链 → FPGA（待定）</text>
+
+  <!-- mc02 → 舵机 PWM -->
+  <path d="M220,656 L220,612 L240,596" fill="none" stroke="#16a34a" stroke-width="3" class="dash" marker-end="url(#aN)"/>
+  <text x="90" y="560" class="lbl" style="fill:#16a34a">PWM → J1–J4 舵机</text>
+  <text x="90" y="576" class="lbl" style="fill:#16a34a">（引脚待定）</text>
+
+  <!-- FPGA 职责 -->
+  <rect x="400" y="96" width="360" height="132" rx="8" class="box"/>
+  <text x="414" y="120" class="h">末端 FPGA · Icepi Zero（ECP5 LFE5U-25F）</text>
+  <text x="414" y="144" class="t">· 图像识别</text>
+  <text x="414" y="164" class="t">· 近距离微调</text>
+  <text x="414" y="184" class="t">· 操作逻辑流程规划控制</text>
+  <text x="414" y="204" class="t">· 接 OV9281 摄像头与 mc02</text>
+  <line x1="486" y1="228" x2="486" y2="250" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- mc02 职责 -->
+  <rect x="40" y="808" width="420" height="116" rx="8" class="box"/>
+  <text x="54" y="832" class="h">主体 mc02 · STM32H723VGT6（底座内）</text>
+  <text x="54" y="856" class="t">· 控制机械臂姿态（J1–J4）</text>
+  <text x="54" y="876" class="t">· 图像识别；计算并规划姿态靠近目标位置</text>
+  <text x="54" y="896" class="t">· 配合 FPGA 末端操作；经 ESP32 收指令、回传数据</text>
+
+  <!-- ESP32 职责 -->
+  <rect x="476" y="808" width="300" height="116" rx="8" class="box"/>
+  <text x="490" y="832" class="h">XIAO ESP32S3（底座内）</text>
+  <text x="490" y="856" class="t">· Wi-Fi 透传 mc02 数据</text>
+  <text x="490" y="876" class="t">· 接收控制指令 → mc02</text>
+  <text x="490" y="896" class="t">· mc02 实时数据 → 回传终端</text>
+
+  <!-- ================= Wi-Fi ================= -->
+  <path d="M466,622 C620,540 760,500 896,486" fill="none" stroke="#ea580c" stroke-width="3" class="dash" marker-end="url(#aO)"/>
+  <path d="M896,516 C760,532 620,580 470,648" fill="none" stroke="#2563eb" stroke-width="3" class="dash" marker-end="url(#aB)"/>
+  <path d="M896,546 C760,566 630,628 476,676" fill="none" stroke="#6b7280" stroke-width="3" class="dash" marker-end="url(#aG)"/>
+  <text x="700" y="470" class="lbl" style="fill:#0f172a;font-size:16px;font-weight:700">Wi-Fi 透传（待定）</text>
+  <text x="742" y="498" class="lbl" style="fill:#ea580c">实时数据回传</text>
+  <text x="760" y="560" class="lbl" style="fill:#2563eb">控制指令下行</text>
+  <text x="790" y="602" class="lbl" style="fill:#6b7280">程序/数据下载</text>
+
+  <!-- ================= 云端大模型 ================= -->
+  <path d="M1010,210 a42,42 0 0 1 8,-82 a58,58 0 0 1 108,-22 a48,48 0 0 1 88,24 a44,44 0 0 1 6,80 z" fill="#ecfeff" stroke="#0d9488" stroke-width="2"/>
+  <text x="1112" y="162" text-anchor="middle" class="h">大模型 AI（云端）</text>
+  <text x="1112" y="184" text-anchor="middle" class="s">自然语言 → FPGA 源数据＋逻辑链</text>
+
+  <!-- UNO Q ⇄ AI -->
+  <line x1="990" y1="436" x2="1040" y2="216" stroke="#0d9488" stroke-width="3" class="dash" marker-end="url(#aT)"/>
+  <line x1="1170" y1="216" x2="1078" y2="436" stroke="#0d9488" stroke-width="3" class="dash" marker-end="url(#aT)"/>
+  <text x="900" y="300" class="lbl" style="fill:#0d9488">联网请求</text>
+  <text x="900" y="316" class="lbl" style="fill:#0d9488">（自然语言）</text>
+  <text x="1140" y="300" class="lbl" style="fill:#0d9488">源数据＋逻辑链</text>
+
+  <!-- 自然语言输入 -->
+  <rect x="806" y="372" width="124" height="34" rx="16" fill="#ffffff" stroke="#0d9488"/>
+  <text x="868" y="394" text-anchor="middle" class="s">自然语言输入</text>
+  <line x1="900" y1="406" x2="930" y2="436" stroke="#0d9488" stroke-width="1.5"/>
+
+  <!-- ================= UNO Q 终端 ================= -->
+  <rect x="900" y="440" width="200" height="150" rx="6" fill="#0e7490" stroke="#083344"/>
+  <rect x="908" y="446" width="184" height="8" fill="url(#pins)"/>
+  <rect x="908" y="576" width="184" height="8" fill="url(#pins)"/>
+  <rect x="930" y="480" width="54" height="54" rx="3" fill="#111827"/>
+  <text x="957" y="504" text-anchor="middle" style="fill:#e5e7eb;font-size:9px">STM32</text>
+  <text x="957" y="516" text-anchor="middle" style="fill:#e5e7eb;font-size:9px">U585</text>
+  <rect x="1000" y="480" width="60" height="54" rx="3" fill="#1f2937"/>
+  <text x="1030" y="511" text-anchor="middle" style="fill:#e5e7eb;font-size:9px">Linux/Wi-Fi</text>
+  <text x="912" y="568" class="w" style="font-weight:700;font-size:14px">UNO Q</text>
+
+  <!-- 显示屏 -->
+  <rect x="1140" y="412" width="220" height="150" rx="8" fill="#111827"/>
+  <rect x="1150" y="422" width="200" height="124" rx="3" fill="#0f172a"/>
+  <text x="1160" y="442" style="fill:#93c5fd;font-size:11px">实时数据</text>
+  <polyline points="1160,520 1185,500 1205,510 1230,476 1255,490 1280,462 1305,480 1335,458" fill="none" stroke="#f97316" stroke-width="2"/>
+  <rect x="1160" y="452" width="80" height="6" fill="#334155"/>
+  <rect x="1160" y="464" width="60" height="6" fill="#334155"/>
+  <rect x="1236" y="562" width="28" height="18" fill="#374151"/>
+  <rect x="1206" y="580" width="88" height="8" rx="3" fill="#374151"/>
+  <line x1="1100" y1="500" x2="1138" y2="500" stroke="#ea580c" stroke-width="3" marker-end="url(#aO)"/>
+  <text x="1250" y="604" text-anchor="middle" class="s">显示屏（型号待定）</text>
+
+  <!-- UNO Q 职责 -->
+  <rect x="880" y="628" width="480" height="140" rx="8" class="box"/>
+  <text x="894" y="652" class="h">控制及显示终端 · UNO Q</text>
+  <text x="894" y="676" class="t">· 发送控制指令</text>
+  <text x="894" y="696" class="t">· 接收并显示实时数据</text>
+  <text x="894" y="716" class="t">· 联网请求大模型 AI：自然语言 → FPGA 源数据和逻辑链</text>
+  <text x="894" y="736" class="t">· 下载程序或数据（经 Wi-Fi → ESP32 → mc02 / FPGA）</text>
+
+  <!-- ================= 图例 ================= -->
+  <rect x="880" y="784" width="480" height="140" rx="8" class="box"/>
+  <text x="894" y="806" class="h">图例</text>
+  <line x1="894" y1="826" x2="944" y2="826" stroke="#2563eb" stroke-width="3"/><text x="952" y="830" class="s">控制指令 / 源数据下行</text>
+  <line x1="894" y1="850" x2="944" y2="850" stroke="#ea580c" stroke-width="3"/><text x="952" y="854" class="s">实时数据回传</text>
+  <line x1="894" y1="874" x2="944" y2="874" stroke="#7c3aed" stroke-width="3"/><text x="952" y="878" class="s">图像</text>
+  <line x1="894" y1="898" x2="944" y2="898" stroke="#6b7280" stroke-width="3"/><text x="952" y="902" class="s">程序 / 数据下载</text>
+  <line x1="1120" y1="826" x2="1170" y2="826" stroke="#16a34a" stroke-width="3"/><text x="1178" y="830" class="s">舵机 PWM</text>
+  <line x1="1120" y1="850" x2="1170" y2="850" stroke="#0d9488" stroke-width="3"/><text x="1178" y="854" class="s">AI 请求 / 响应</text>
+  <line x1="1120" y1="874" x2="1170" y2="874" stroke="#111827" stroke-width="3"/><text x="1178" y="878" class="s">实线＝板上已测</text>
+  <line x1="1120" y1="898" x2="1170" y2="898" stroke="#111827" stroke-width="3" class="dash"/><text x="1178" y="902" class="s">虚线＝待定</text>
+</svg>
