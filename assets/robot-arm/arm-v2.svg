@@ -4,6 +4,7 @@
     <marker id="aO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
     <marker id="aP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
     <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
+    <marker id="aN" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker>
     <marker id="aT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/></marker>
     <pattern id="pins" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="5" height="5" fill="#d4af37"/></pattern>
     <style>
@@ -21,7 +22,7 @@
 
   <!-- 标题 -->
   <text x="40" y="48" style="font-size:24px;font-weight:700;fill:#0f172a">机械臂整体设计规划图（第二版）</text>
-  <text x="40" y="74" class="s">CAN FD 关节电机 · mc02 与摄像头在第二小臂 · FPGA 与 OV9281 在第三小臂 · Wi-Fi 走臂上方</text>
+  <text x="40" y="74" class="s">CAN FD 关节电机 J1–J8（J6–J8 为轴向旋转） · mc02 与摄像头在第二小臂 · FPGA 与 OV9281 在第三小臂 · Wi-Fi 走臂上方</text>
 
   <!-- ================= 桌面与目标 ================= -->
   <line x1="30" y1="820" x2="900" y2="820" stroke="#94a3b8" stroke-width="3"/>
@@ -29,7 +30,9 @@
   <text x="760" y="794" text-anchor="middle" class="s">目标物</text>
 
   <!-- 两个摄像头视野（向下，Wi-Fi 在臂上方，不交叉） -->
-  <polygon points="420,532 610,816 830,816" fill="#7c3aed" fill-opacity="0.06" stroke="#7c3aed" stroke-opacity="0.35" stroke-dasharray="4 4"/>
+  <!-- mc02 摄像头：以 J5 腕为中心的范围 -->
+  <polygon points="454,505 755,380 765,600" fill="#7c3aed" fill-opacity="0.06" stroke="#7c3aed" stroke-opacity="0.35" stroke-dasharray="4 4"/>
+  <circle cx="760" cy="490" r="110" fill="#7c3aed" fill-opacity="0.05" stroke="#7c3aed" stroke-opacity="0.45" stroke-dasharray="4 4"/>
   <polygon points="819,560 716,816 884,816" fill="#7c3aed" fill-opacity="0.08" stroke="#7c3aed" stroke-opacity="0.45" stroke-dasharray="4 4"/>
 
   <!-- ================= 底座 ================= -->
@@ -48,13 +51,13 @@
   <!-- 第三小臂 J4→J5 -->
   <line x1="540" y1="440" x2="760" y2="490" stroke="#4b5563" stroke-width="28" stroke-linecap="round"/>
   <line x1="540" y1="440" x2="760" y2="490" stroke="#e5e7eb" stroke-width="22" stroke-linecap="round"/>
-  <text x="236" y="610" class="s" transform="rotate(-68 236 610)" style="font-size:11px">第一小臂</text>
+  <text x="230" y="664" class="s" transform="rotate(-68 230 664)" style="font-size:11px">第一小臂</text>
   <text x="372" y="490" class="s" transform="rotate(-14 372 490)" style="font-size:11px">第二小臂</text>
-  <text x="600" y="462" class="s" transform="rotate(13 600 462)" style="font-size:11px">第三小臂</text>
+  <text x="668" y="476" class="s" transform="rotate(13 668 476)" style="font-size:11px">第三小臂</text>
 
   <!-- CAN FD 总线：mc02 → 各关节电机 -->
   <polyline points="352,420 300,500 220,700 220,745" fill="none" stroke="#16a34a" stroke-width="3.5" class="dash"/>
-  <polyline points="488,420 540,440 760,490" fill="none" stroke="#16a34a" stroke-width="3.5" class="dash"/>
+  <polyline points="488,420 540,440 760,490 760,532" fill="none" stroke="#16a34a" stroke-width="3.5" class="dash"/>
 
   <!-- 关节电机 -->
   <circle cx="220" cy="745" r="9" fill="#16a34a"/>
@@ -62,15 +65,33 @@
   <circle cx="300" cy="500" r="23" fill="#374151"/><circle cx="300" cy="500" r="9" fill="#22c55e"/>
   <circle cx="540" cy="440" r="21" fill="#374151"/><circle cx="540" cy="440" r="8" fill="#22c55e"/>
   <circle cx="760" cy="490" r="18" fill="#374151"/><circle cx="760" cy="490" r="7" fill="#22c55e"/>
+  <!-- 轴向旋转关节电机（绕小臂轴线转） -->
+  <g transform="translate(260 600) rotate(-68.2)">
+    <rect x="-11" y="-24" width="22" height="48" rx="3" fill="#374151"/>
+    <circle cx="0" cy="0" r="6" fill="#22c55e"/>
+    <path d="M16,-28 A9,28 0 0 1 16,28" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#aN)"/>
+  </g>
+  <g transform="translate(650 465) rotate(12.8)">
+    <rect x="-10" y="-20" width="20" height="40" rx="3" fill="#374151"/>
+    <circle cx="0" cy="0" r="5.5" fill="#22c55e"/>
+    <path d="M15,-24 A8,24 0 0 1 15,24" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#aN)"/>
+  </g>
+  <rect x="742" y="524" width="36" height="16" rx="3" fill="#374151"/>
+  <circle cx="760" cy="532" r="5" fill="#22c55e"/>
+  <path d="M740,546 A20,6 0 0 0 780,546" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#aN)"/>
+
   <text x="306" y="764" class="s">J1 底座旋转</text>
   <text x="250" y="706" class="s">J2</text>
   <text x="270" y="482" text-anchor="end" class="s">J3</text>
   <text x="530" y="486" text-anchor="middle" class="s">J4</text>
-  <text x="742" y="526" text-anchor="end" class="s">J5 腕</text>
+  <text x="782" y="478" class="lbl" style="fill:#374151">J5 腕</text>
+  <text x="236" y="596" text-anchor="end" class="lbl" style="fill:#16a34a">J6 轴向</text>
+  <text x="650" y="508" text-anchor="middle" class="lbl" style="fill:#16a34a">J7 轴向</text>
+  <text x="736" y="538" text-anchor="end" class="lbl" style="fill:#16a34a">J8 轴向</text>
 
-  <text x="40" y="590" class="lbl" style="fill:#16a34a;font-weight:700">CAN FD 总线</text>
-  <text x="40" y="607" class="lbl" style="fill:#16a34a">mc02 → J1–J5 关节电机</text>
-  <text x="40" y="624" class="lbl" style="fill:#16a34a">（接口与协议待定）</text>
+  <text x="40" y="440" class="lbl" style="fill:#16a34a;font-weight:700">CAN FD 总线</text>
+  <text x="40" y="457" class="lbl" style="fill:#16a34a">mc02 → J1–J8 关节电机</text>
+  <text x="40" y="474" class="lbl" style="fill:#16a34a">（接口与协议待定）</text>
 
   <!-- 夹爪 -->
   <rect x="748" y="506" width="24" height="54" rx="3" fill="#9ca3af" stroke="#374151"/>
@@ -106,8 +127,8 @@
 
   <!-- mc02 摄像头（挂在第二小臂下方） -->
   <rect x="396" y="488" width="50" height="34" rx="4" fill="#111827"/>
-  <circle cx="421" cy="526" r="9" fill="#1f2937" stroke="#9ca3af" stroke-width="2"/>
-  <circle cx="421" cy="526" r="3.5" fill="#60a5fa"/>
+  <circle cx="448" cy="505" r="9" fill="#1f2937" stroke="#9ca3af" stroke-width="2"/>
+  <circle cx="448" cy="505" r="3.5" fill="#60a5fa"/>
   <line x1="436" y1="486" x2="436" y2="424" stroke="#7c3aed" stroke-width="2.5" class="dash" marker-end="url(#aP)"/>
   <text x="444" y="452" class="lbl" style="fill:#7c3aed;font-size:11.5px">图像</text>
   <text x="314" y="550" class="lbl" style="fill:#111827;font-weight:700">mc02 摄像头</text>
@@ -207,7 +228,7 @@
   <rect x="330" y="840" width="310" height="116" rx="8" class="box"/>
   <text x="344" y="864" class="h">主体 mc02 · STM32H723VGT6</text>
   <text x="344" y="886" class="t">第二小臂 · 自带摄像头</text>
-  <text x="344" y="906" class="t">· CAN FD 控制 J1–J5 关节电机</text>
+  <text x="344" y="906" class="t">· CAN FD 控制 J1–J8 关节电机</text>
   <text x="344" y="926" class="t">· 图像识别；规划姿态靠近目标</text>
   <text x="344" y="946" class="t">· 配合 FPGA 末端操作</text>
 
